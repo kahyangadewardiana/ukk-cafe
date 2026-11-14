@@ -1,7 +1,22 @@
-// Kerangka sementara halaman staf (sidebar + konten), mengikuti wireframe.
-// Menu navigasi diisi nanti saat halaman Kasir dan Manajer dibuat.
+// FILE INI: "bingkai" halaman staf: sidebar di kiri, isi halaman di kanan (sesuai wireframe).
+// Berkas ini MENGGANTIKAN StaffShell.tsx yang lama (sekarang sudah ada daftar menunya).
 
 import LogoutButton from "@/components/LogoutButton";
+import NavLinks from "@/components/NavLinks";
+
+// Daftar menu Kasir. Menu lain (Buat Pesanan, Daftar Pesanan) ditambah nanti
+// saat halamannya sudah dibuat.
+const MENU_KASIR = [
+  { href: "/kasir/menu", label: "Daftar Menu" },
+  { href: "/kasir/reset-password", label: "Reset Password" },
+  { href: "/kasir/ganti-password", label: "Ganti Password" },
+];
+
+// Daftar menu Manajer. Menu lain (Menu, Resep, Stok Masuk, Laporan) ditambah nanti.
+const MENU_MANAJER = [
+  { href: "/manajer/bahan", label: "Bahan" },
+  { href: "/manajer/ganti-password", label: "Ganti Password" },
+];
 
 export default function StaffShell({
   username,
@@ -9,9 +24,12 @@ export default function StaffShell({
   children,
 }: {
   username: string | null;
-  roleLabel: string;
+  roleLabel: string; // tulisan "Kasir" atau "Manajer" (bukan peran di database)
   children: React.ReactNode;
 }) {
+  // Pilih daftar menu sesuai tulisan peran.
+  const menu = roleLabel === "Kasir" ? MENU_KASIR : MENU_MANAJER;
+
   return (
     <div className="flex min-h-screen bg-white text-black">
       <aside className="flex w-60 flex-col justify-between border-r border-neutral-800 p-4">
@@ -20,6 +38,7 @@ export default function StaffShell({
           <p className="mt-1 text-sm text-neutral-600">
             {username} ({roleLabel})
           </p>
+          <NavLinks items={menu} />
         </div>
         <LogoutButton />
       </aside>
