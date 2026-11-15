@@ -1,5 +1,5 @@
 // FILE INI: "bingkai" halaman staf: sidebar di kiri, isi halaman di kanan (sesuai wireframe).
-// Berkas ini MENGGANTIKAN StaffShell.tsx yang lama (sekarang sudah ada daftar menunya).
+// Berkas ini MENGGANTIKAN StaffShell.tsx yang lama (menu Manajer sekarang lengkap).
 
 import LogoutButton from "@/components/LogoutButton";
 import NavLinks from "@/components/NavLinks";
@@ -12,9 +12,12 @@ const MENU_KASIR = [
   { href: "/kasir/ganti-password", label: "Ganti Password" },
 ];
 
-// Daftar menu Manajer. Menu lain (Menu, Resep, Stok Masuk, Laporan) ditambah nanti.
+// Daftar menu Manajer. Menu Laporan ditambah nanti saat halamannya sudah dibuat.
 const MENU_MANAJER = [
   { href: "/manajer/bahan", label: "Bahan" },
+  { href: "/manajer/menu", label: "Menu" },
+  { href: "/manajer/resep", label: "Resep" },
+  { href: "/manajer/stok-masuk", label: "Stok Masuk" },
   { href: "/manajer/ganti-password", label: "Ganti Password" },
 ];
 

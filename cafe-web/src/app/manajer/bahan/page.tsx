@@ -1,6 +1,6 @@
 // FILE INI: halaman "Kelola Bahan" milik Manajer. Alamatnya: /manajer/bahan
 // Menampilkan semua bahan dalam satu tabel (sesuai wireframe W09).
-// Berkas ini MENGGANTIKAN halaman uji yang lama.
+// Berkas ini MENGGANTIKAN halaman Kelola Bahan yang lama (ditambah tombol pintasan "Stok Masuk").
 
 import Link from "next/link";
 import { formatAngka, formatRupiah, formatTanggal } from "@/lib/format";
@@ -74,12 +74,21 @@ export default async function KelolaBahanPage() {
                   </span>
                 </td>
                 <td className="px-3 py-3">
-                  <Link
-                    href={`/manajer/bahan/${b.id}`}
-                    className="inline-block rounded-lg border border-neutral-800 px-3 py-1 text-xs font-semibold hover:bg-neutral-100"
-                  >
-                    Ubah
-                  </Link>
+                  <div className="flex gap-2">
+                    <Link
+                      href={`/manajer/bahan/${b.id}`}
+                      className="inline-block rounded-lg border border-neutral-800 px-3 py-1 text-xs font-semibold hover:bg-neutral-100"
+                    >
+                      Ubah
+                    </Link>
+                    {/* Pintasan: buka halaman Stok Masuk dengan bahan ini sudah terpilih. */}
+                    <Link
+                      href={`/manajer/stok-masuk?bahan=${b.id}`}
+                      className="inline-block rounded-lg border border-neutral-800 px-3 py-1 text-xs font-semibold hover:bg-neutral-100"
+                    >
+                      Stok Masuk
+                    </Link>
+                  </div>
                 </td>
               </tr>
             );
