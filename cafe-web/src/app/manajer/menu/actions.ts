@@ -1,5 +1,10 @@
 "use server";
 
+// tombol-tombol di halaman Menu milik Manajer.
+//  1. simpanMenuAction      = tombol "Simpan" 
+//  2. ubahStatusMenuAction  = tombol "Aktifkan" 
+//  3. hapusMenuAction       = tombol "Hapus" 
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireManajer } from "@/lib/guard";
@@ -70,4 +75,44 @@ export async function ubahStatusMenuAction(formData: FormData): Promise<void> {
 
   await prisma.menu.update({ where: { id }, data: { isActive: !menu.isActive } });
   revalidatePath("/manajer/menu");
+}
+
+// Tombol Hapus. Aturannya ketat supaya data lama tidak rusak:
+//  - Menu yang SUDAH pernah ada di pesanan (aktif ataupun tidak) TIDAK boleh dihapus,
+//    karena struk dan pesanan lama masih memakainya. Untuk menu seperti itu, pakai "Nonaktifkan".
+//  - Menu yang belum pernah dipesan boleh dihapus. Resepnya ikut dihapus.
+export async function hapusMenuAction(formData: FormData): Promise<void> {
+  await requireManajer(); // satpam: hanya Manajer
+
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id)) redirect("/manajer/menu?galat=" + encodeURIComponent("Menu tidak ditemukan"));
+
+  const menu = await prisma.menu.findUnique({
+    where: { id },
+    select: { namaMenu: true, _count: { select: { itemPesanan: true } } },
+  });
+  if (!menu) redirect("/manajer/menu?galat=" + encodeURIComponent("Menu tidak ditemukan"));
+
+  // Sudah pernah dipesan? Tolak.
+  if (menu._count.itemPesanan > 0) {
+    redirect(
+      "/manajer/menu?galat=" +
+        encodeURIComponent(`Menu "${menu.namaMenu}" sudah pernah dipesan, jadi tidak dapat dihapus. Gunakan Nonaktifkan.`),
+    );
+  }
+
+  // Hapus resep dulu, baru menunya (satu paket: kalau gagal, dua-duanya batal).
+  try {
+    await prisma.$transaction([prisma.recipe.deleteMany({ where: { menuId: id } }), prisma.menu.delete({ where: { id } })]);
+  } catch (e) {
+    // P2003 = database menolak karena menu ini baru saja dipakai pesanan (terjadi di detik yang sama).
+    if ((e as { code?: string }).code === "P2003") {
+      redirect("/manajer/menu?galat=" + encodeURIComponent(`Menu "${menu.namaMenu}" baru saja dipesan, jadi tidak dapat dihapus.`));
+    }
+    throw e;
+  }
+
+  revalidatePath("/manajer/menu");
+  revalidatePath("/manajer/resep");
+  redirect("/manajer/menu?info=" + encodeURIComponent(`Menu "${menu.namaMenu}" dihapus`));
 }

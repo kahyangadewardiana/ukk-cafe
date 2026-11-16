@@ -1,13 +1,11 @@
-// "bingkai" halaman staf: sidebar di kiri, isi halaman di kanan (sesuai wireframe).
-// Berkas ini MENGGANTIKAN StaffShell.tsx yang lama (menu Manajer sekarang lengkap).
-
 import LogoutButton from "@/components/LogoutButton";
 import NavLinks from "@/components/NavLinks";
 
-// Daftar menu Kasir. Menu lain (Buat Pesanan, Daftar Pesanan) ditambah nanti
-// saat halamannya sudah dibuat.
+// Daftar menu Kasir (urutan sama dengan wireframe).
 const MENU_KASIR = [
   { href: "/kasir/menu", label: "Daftar Menu" },
+  { href: "/kasir/buat-pesanan", label: "Buat Pesanan" },
+  { href: "/kasir/pesanan", label: "Daftar Pesanan" },
   { href: "/kasir/reset-password", label: "Reset Password" },
   { href: "/kasir/ganti-password", label: "Ganti Password" },
 ];
