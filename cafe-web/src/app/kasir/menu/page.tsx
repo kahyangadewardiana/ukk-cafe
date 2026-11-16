@@ -1,44 +1,51 @@
-// halaman "Daftar Menu" milik Kasir. Alamatnya: /kasir/menu (wireframe W02)
-// Kasir hanya melihat: gambar (kotak abu-abu), nama, kategori, harga jual, status.
-// Kasir TIDAK melihat resep, HPP, dan margin.
+// Halaman Daftar Menu untuk Kasir.
+// Kasir hanya melihat gambar, nama, kategori, harga jual, dan status menu.
+// Kasir tidak dapat melihat resep, HPP, atau margin.
+
 import { requireRole } from "@/lib/auth";
 import { ambilMenuUntukKasir } from "@/lib/menu-kasir";
 import { formatRupiah } from "@/lib/format";
 import { LABEL_STATUS, type StatusMenu } from "@/lib/menu-status";
 
+// Mengatur tampilan berdasarkan status menu.
 const GAYA_STATUS: Record<StatusMenu, string> = {
   TERSEDIA: "border-black bg-white",
   HABIS: "border-black bg-neutral-300",
   NONAKTIF: "border-black bg-black text-white",
-  BELUM_ADA_RESEP: "border-dashed border-black bg-black"
+  BELUM_ADA_RESEP: "border-dashed border-black bg-white",
 };
 
-export default async function DaftarMenuKasirPage({searchParams,} : {
-  // "q"  = kata Pencarian, "Kategori" = kategori yang dipilih. keduanya dari  alamatnya (q?=... dan kategori=...)
-  searchParams: Promise<{ q?: string; kategori?: string}>
-})  {
-  await requireRole("KASIR"); 
+export default async function DaftarMenuKasirPage({
+  searchParams,
+}: {
+  // Mengambil kata pencarian dan kategori dari URL.
+  searchParams: Promise<{ q?: string; kategori?: string }>;
+}) {
+  // Memastikan hanya Kasir yang dapat membuka halaman ini.
+  await requireRole("KASIR");
 
-  const {q = "", kategori = ""} = await searchParams;
+  // Mengambil nilai pencarian dan kategori dari URL.
+  const { q = "", kategori = "" } = await searchParams;
   const semua = await ambilMenuUntukKasir();
 
-  // Daftar kategori untuk kotak pilihan 
+  // Mengambil daftar kategori tanpa data yang sama.
   const daftarKategori = [...new Set(semua.map((m) => m.kategori).filter((k): k is string => !!k))];
 
-  // Menyaring Pencarian menurut pencarian dan kategori
-  const cari = q.trim().toLocaleLowerCase();
+  // Menampilkan menu sesuai kata pencarian dan kategori.
+  const cari = q.trim().toLowerCase();
   const tampil = semua.filter(
-    (m) => (cari === "" || m.nama.toLocaleLowerCase().includes(cari)) && (kategori === "" || m.kategori === kategori),
+    (m) => (cari === "" || m.nama.toLowerCase().includes(cari)) && (kategori === "" || m.kategori === kategori),
   );
 
   return (
     <>
       <h1 className="mb-6 text-2xl font-bold">Daftar Menu</h1>
 
+      {/* Form untuk mencari menu dan memilih kategori. */}
       <form className="mb-6 flex items-end gap-3">
         <div>
-          <label htmlFor="q" className="mb-1 block text-xs font-semibold">Cari Menu</label>
-          <input id="q" name="q" defaultValue={q} placeholder="Ketik Nama Menu" className="h-10 w-72 rounded-lg border border-neutral-800 px-3 text-sm" />
+          <label htmlFor="q" className="mb-1 block text-xs font-semibold">Cari menu</label>
+          <input id="q" name="q" defaultValue={q} placeholder="Ketik nama menu" className="h-10 w-72 rounded-lg border border-neutral-800 px-3 text-sm" />
         </div>
         <div>
           <label htmlFor="kategori" className="mb-1 block text-xs font-semibold">Kategori</label>
@@ -52,7 +59,8 @@ export default async function DaftarMenuKasirPage({searchParams,} : {
         <button type="submit" className="h-10 rounded-lg border border-neutral-800 px-5 text-sm font-semibold hover:bg-neutral-100">Cari</button>
       </form>
 
-       <table className="w-full border border-neutral-800 text-sm">
+      {/* Tabel untuk menampilkan daftar menu. */}
+      <table className="w-full border border-neutral-800 text-sm">
         <thead className="bg-neutral-200 text-xs">
           <tr>
             <th className="px-3 py-3 text-left">Gambar</th>
@@ -83,6 +91,11 @@ export default async function DaftarMenuKasirPage({searchParams,} : {
           ))}
         </tbody>
       </table>
+
+      {/* Informasi menu yang tidak bisa dipesan. */}
+      <p className="mt-4 text-xs text-neutral-600">
+        * Menu Habis, Nonaktif, atau tanpa resep tidak dapat dipesan.
+      </p>
     </>
-  )
+  );
 }

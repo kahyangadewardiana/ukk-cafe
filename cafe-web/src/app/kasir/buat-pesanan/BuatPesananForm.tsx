@@ -1,5 +1,9 @@
 "use client";
 
+// Formulir untuk membuat pesanan.
+// Bagian kiri untuk memilih menu, bagian kanan untuk melihat ringkasan pesanan.
+// Perhitungan biaya menggunakan rumus yang sama dengan proses di server.
+
 import { useActionState, useState } from "react";
 import { hitungBiaya } from "@/lib/pesanan";
 import { LABEL_STATUS, type StatusMenu } from "@/lib/menu-status";
@@ -9,21 +13,23 @@ import { buatPesananKasirAction } from "../pesanan/actions";
 type MenuPilihan = { id: number; nama: string; kategori: string | null; harga: string; status: StatusMenu };
 
 export default function BuatPesananForm({ menus }: { menus: MenuPilihan[] }) {
+  // Mengelola proses pembuatan pesanan.
   const [state, formAction, pending] = useActionState(buatPesananKasirAction, undefined);
 
-  // jumlah = { nomorMenu: berapaPorsi }. Menu yang tidak dipilih tidak ada di sini.
+  // Menyimpan jumlah porsi setiap menu yang dipilih.
   const [jumlah, setJumlah] = useState<Record<number, number>>({});
   const [meja, setMeja] = useState("");
   const [metode, setMetode] = useState("TUNAI");
   const [cari, setCari] = useState("");
-  const [tab, setTab] = useState(""); // "" = Semua kategori
+  const [tab, setTab] = useState(""); // Kategori yang sedang dipilih.
 
+  // Mengambil daftar kategori dan memfilter menu berdasarkan pencarian serta kategori.
   const kategori = [...new Set(menus.map((m) => m.kategori).filter((k): k is string => !!k))];
   const tampil = menus.filter(
     (m) => m.nama.toLowerCase().includes(cari.trim().toLowerCase()) && (tab === "" || m.kategori === tab),
   );
 
-  // Tambah/kurangi satu porsi. Tidak boleh di bawah 0.
+  // Menambah atau mengurangi jumlah porsi menu.
   const ubah = (id: number, selisih: number) =>
     setJumlah((lama) => {
       const baru = Math.max(0, (lama[id] ?? 0) + selisih);
@@ -33,18 +39,20 @@ export default function BuatPesananForm({ menus }: { menus: MenuPilihan[] }) {
       return salinan;
     });
 
-  // Item yang dipilih + hitungan uang (dalam sen, bilangan bulat).
+  // Mengambil menu yang dipilih dan menghitung total biaya.
   const dipilih = menus.filter((m) => (jumlah[m.id] ?? 0) > 0);
   const subtotal = dipilih.reduce((s, m) => s + parseSkala(m.harga, SKALA_UANG) * BigInt(jumlah[m.id]), 0n);
   const biaya = hitungBiaya(subtotal);
 
+  // Mengambil pesan kesalahan dari server.
   const errors = state?.errors ?? {};
 
   return (
     <form action={formAction} className="flex items-start gap-6">
-      {/* ===================== KIRI: PILIH MENU ===================== */}
+      {/* ===================== BAGIAN KIRI: PILIH MENU ===================== */}
       <section className="flex-1">
         <div className="mb-4 flex flex-wrap items-center gap-3">
+          {/* Kolom pencarian dan pilihan kategori. */}
           <input
             value={cari}
             onChange={(e) => setCari(e.target.value)}
@@ -66,14 +74,15 @@ export default function BuatPesananForm({ menus }: { menus: MenuPilihan[] }) {
           </div>
         </div>
 
+        {/* Menampilkan daftar menu yang sesuai dengan pencarian. */}
         <div className="grid grid-cols-3 gap-4">
           {tampil.map((m) => {
-            const bisa = m.status === "TERSEDIA"; // hanya menu Tersedia yang boleh dipesan
+            const bisa = m.status === "TERSEDIA"; // Hanya menu tersedia yang bisa dipesan.
             const q = jumlah[m.id] ?? 0;
             return (
               <div key={m.id} className={"rounded-xl border p-3 " + (bisa ? "border-neutral-300 bg-white" : "border-neutral-300 bg-neutral-100")}>
                 <div className="flex gap-3">
-                  <div className="h-16 w-16 shrink-0 bg-neutral-300" /> {/* kotak abu-abu = gambar menu */}
+                  <div className="h-16 w-16 shrink-0 bg-neutral-300" /> {/* Tempat gambar menu. */}
                   <div className="min-w-0">
                     <p className={"truncate text-sm font-bold " + (bisa ? "" : "text-neutral-500")}>{m.nama}</p>
                     <p className="text-xs text-neutral-600">{m.kategori ?? "-"}</p>
@@ -83,6 +92,8 @@ export default function BuatPesananForm({ menus }: { menus: MenuPilihan[] }) {
                     )}
                   </div>
                 </div>
+
+                {/* Tombol untuk mengatur jumlah porsi. */}
                 <div className="mt-3 flex items-center gap-2">
                   <button type="button" disabled={!bisa || q === 0} onClick={() => ubah(m.id, -1)} aria-label={`Kurangi ${m.nama}`}
                     className="h-8 w-8 rounded-md border border-neutral-800 font-semibold disabled:border-neutral-300 disabled:text-neutral-400">−</button>
@@ -98,7 +109,7 @@ export default function BuatPesananForm({ menus }: { menus: MenuPilihan[] }) {
 
         <p className="mt-4 text-xs text-neutral-600">Menu Habis, Nonaktif, atau tanpa resep tidak dapat dipesan.</p>
 
-        {/* ----- Pesan kesalahan (W04) ----- */}
+        {/* Menampilkan pesan kesalahan jika pesanan gagal dibuat. */}
         {state?.message && (
           <div role="alert" className="mt-4 border-2 border-black p-3 text-sm">
             <p className="font-bold">{state.message}</p>
@@ -116,10 +127,11 @@ export default function BuatPesananForm({ menus }: { menus: MenuPilihan[] }) {
         )}
       </section>
 
-      {/* ===================== KANAN: RINGKASAN PESANAN ===================== */}
+      {/* ===================== BAGIAN KANAN: RINGKASAN PESANAN ===================== */}
       <aside className="w-96 shrink-0 rounded-xl border border-neutral-800 p-5">
         <h2 className="mb-4 text-lg font-bold">Ringkasan Pesanan</h2>
 
+        {/* Memilih nomor meja. */}
         <label htmlFor="nomorMeja" className="mb-1 block text-xs font-semibold">Nomor Meja (1-10)</label>
         <select id="nomorMeja" name="nomorMeja" value={meja} onChange={(e) => setMeja(e.target.value)}
           className={"h-10 w-full rounded-lg bg-white px-3 text-sm " + (errors.nomorMeja ? "border-2 border-black" : "border border-neutral-800")}>
@@ -130,6 +142,7 @@ export default function BuatPesananForm({ menus }: { menus: MenuPilihan[] }) {
         </select>
         {errors.nomorMeja && <p className="mt-1 text-xs font-semibold">{errors.nomorMeja}</p>}
 
+        {/* Memilih metode pembayaran. */}
         <p className="mb-1 mt-4 text-xs font-semibold">Metode Bayar</p>
         <div className="flex gap-3">
           {[["TUNAI", "Tunai"], ["QRIS", "QRIS"]].map(([nilai, label]) => (
@@ -141,29 +154,34 @@ export default function BuatPesananForm({ menus }: { menus: MenuPilihan[] }) {
         </div>
         {errors.metode && <p className="mt-1 text-xs font-semibold">{errors.metode}</p>}
 
+        {/* Menampilkan menu yang dipilih beserta jumlah dan harganya. */}
         <p className="mb-1 mt-4 border-b border-neutral-800 pb-1 text-xs font-semibold">Item</p>
         {dipilih.length === 0 && <p className="py-2 text-sm text-neutral-600">Belum ada menu dipilih.</p>}
         {dipilih.map((m) => (
           <div key={m.id} className="flex justify-between py-1 text-sm">
             <span>{m.nama} × {jumlah[m.id]}</span>
             <span className="font-medium">{formatSen(parseSkala(m.harga, SKALA_UANG) * BigInt(jumlah[m.id]))}</span>
-            {/* Kiriman ke server: nomor menu + jumlah porsi (satu pasang per menu). */}
+            {/* Mengirim ID menu dan jumlah porsinya ke server. */}
             <input type="hidden" name="menuId" value={m.id} />
             <input type="hidden" name="jumlah" value={jumlah[m.id]} />
           </div>
         ))}
         {errors.items && <p className="mt-1 text-xs font-semibold">{errors.items}</p>}
 
+        {/* Rincian subtotal, service, dan pajak. */}
         <div className="mt-3 space-y-1 border-t border-neutral-800 pt-3 text-sm text-neutral-700">
           <div className="flex justify-between"><span>Subtotal</span><span>{formatSen(biaya.subtotal)}</span></div>
           <div className="flex justify-between"><span>Service 5%</span><span>{formatSen(biaya.service)}</span></div>
           <div className="flex justify-between"><span>Pajak 10% (dari subtotal + service)</span><span>{formatSen(biaya.pajak)}</span></div>
         </div>
+
+        {/* Menampilkan total biaya pesanan. */}
         <div className="mt-2 flex items-baseline justify-between border-t border-neutral-800 pt-3">
           <span className="text-base font-bold">Total</span>
           <span className="text-lg font-bold">{formatSen(biaya.total)}</span>
         </div>
 
+        {/* Tombol untuk mengirim pesanan ke server. */}
         <button type="submit" disabled={pending} className="mt-5 h-12 w-full rounded-lg bg-black text-sm font-semibold text-white disabled:bg-neutral-400">
           {pending ? "Membuat pesanan..." : "Buat Pesanan"}
         </button>
