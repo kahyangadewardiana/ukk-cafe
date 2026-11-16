@@ -22,3 +22,4 @@ describe("buatPasswordSementara", () => {
     expect(kumpulan.size).toBeGreaterThan(40);
   });
 });
+//

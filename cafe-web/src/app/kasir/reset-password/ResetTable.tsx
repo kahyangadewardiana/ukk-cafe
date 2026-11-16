@@ -1,8 +1,6 @@
 "use client";
 
-// FILE INI: tabel daftar pelanggan + tombol "Reset Password" di tiap baris,
-// dan kotak yang menampilkan password sementara setelah tombol ditekan.
-// Sesuai wireframe W07.
+// Komponen untuk menampilkan daftar pelanggan dan fitur reset password.
 
 import { useActionState } from "react";
 import { resetPasswordAction } from "./actions";
@@ -10,10 +8,10 @@ import { resetPasswordAction } from "./actions";
 type Baris = { id: number; nomorTelepon: string; terdaftar: string };
 
 export default function ResetTable({ baris }: { baris: Baris[] }) {
-  // hasil   = jawaban terakhir dari tombol (password sementara, atau pesan error)
-  // pending = true saat tombol sedang diproses
+  // Menyimpan hasil proses reset password dan status pemrosesan.
   const [hasil, formAction, pending] = useActionState(resetPasswordAction, undefined);
 
+  // Menampilkan tabel pelanggan beserta tombol reset password.
   return (
     <form action={formAction} className="space-y-6">
       <table className="w-full max-w-3xl border border-neutral-800 text-sm">
@@ -37,7 +35,7 @@ export default function ResetTable({ baris }: { baris: Baris[] }) {
               <td className="px-3 py-3">{b.nomorTelepon}</td>
               <td className="px-3 py-3">{b.terdaftar}</td>
               <td className="px-3 py-3">
-                {/* name="userId" + value={id}: begini tombol memberi tahu SIAPA yang mau di-reset */}
+                {/* Mengirim ID pelanggan yang dipilih untuk di-reset. */}
                 <button
                   type="submit"
                   name="userId"
@@ -53,14 +51,14 @@ export default function ResetTable({ baris }: { baris: Baris[] }) {
         </tbody>
       </table>
 
-      {/* Kalau gagal, tampilkan pesannya */}
+      {/* Menampilkan pesan jika proses reset gagal. */}
       {hasil?.error && (
         <div role="alert" className="max-w-xl border-2 border-black px-3 py-2 text-sm font-semibold">
           {hasil.error}
         </div>
       )}
 
-      {/* Kalau berhasil, tampilkan password sementara */}
+      {/* Menampilkan password sementara jika proses reset berhasil. */}
       {hasil?.passwordSementara && (
         <div className="max-w-xl rounded-xl border border-neutral-800 p-5">
           <h2 className="text-base font-bold">Password sementara dibuat</h2>

@@ -1,9 +1,5 @@
-// pintu API untuk Pelanggan mengganti password dari APK.
-// Alamatnya: POST /api/auth/ganti-password
-// Kiriman (JSON):  { "passwordBaru": "minimal8karakter" }
-// Wajib bawa tiket login di header:  Authorization: Bearer <token>
-//
-// Pintu ini juga dipakai untuk "Ganti Password Wajib" (setelah Kasir reset password).
+// Endpoint untuk pelanggan mengganti password melalui APK.
+// Digunakan juga untuk mengganti password sementara setelah direset Kasir.
 
 import { z } from "zod";
 import { authenticateApi, jsonError } from "@/lib/api-auth";
@@ -11,30 +7,27 @@ import { hashPassword } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { validasiPassword } from "@/lib/validation";
 
-// Bentuk kiriman yang kita mau: ada tulisan bernama passwordBaru.
+// Menentukan format data password baru yang harus dikirim.
 const Body = z.object({ passwordBaru: z.string() });
 
 export async function POST(request: Request) {
-  // 1. Periksa tiket login. Pintu ini hanya untuk PELANGGAN.
-  //    allowMustChangePassword: true artinya "pelanggan yang MASIH pakai password sementara
-  //    boleh masuk lewat pintu ini". Ini satu-satunya pintu yang boleh mereka lewati.
-  //    Pintu lain akan menolak mereka sampai password diganti.
+  // Memeriksa token login dan memastikan akun memiliki role pelanggan.
   const auth = await authenticateApi(request, ["PELANGGAN"], { allowMustChangePassword: true });
-  if ("response" in auth) return auth.response; // tiket salah/tidak ada -> berhenti di sini
+  if ("response" in auth) return auth.response;
 
-  // 2. Baca kiriman. Kalau bentuknya salah, tolak.
+  // Memeriksa format data yang dikirim dari APK.
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return jsonError(400, "Body harus JSON berisi passwordBaru");
   }
 
-  // 3. Cek aturan soal: password minimal 8 karakter.
+  // Memastikan password baru memenuhi aturan yang ditentukan.
   const pesanSalah = validasiPassword(parsed.data.passwordBaru);
   if (pesanSalah) {
     return jsonError(422, "Data tidak valid", { errors: { passwordBaru: pesanSalah } });
   }
 
-  // 4. Simpan password baru (diacak dulu), lalu cabut tanda "wajib ganti password".
+  // Menyimpan password baru dalam bentuk hash dan menghapus status wajib ganti password.
   await prisma.user.update({
     where: { id: auth.user.id },
     data: {
@@ -43,5 +36,6 @@ export async function POST(request: Request) {
     },
   });
 
+  // Mengirim pesan jika password berhasil diganti.
   return Response.json({ message: "Password berhasil diganti" });
 }

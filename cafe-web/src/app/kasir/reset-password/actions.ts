@@ -1,9 +1,6 @@
 "use server";
 
-// FILE INI: tombol "Reset Password" milik Kasir. Sesuai soal UC-05:
-//  1. Kasir menekan Reset Password untuk seorang pelanggan.
-//  2. Sistem memberi PASSWORD SEMENTARA.
-//  3. Sistem menandai: pelanggan WAJIB ganti password saat login berikutnya.
+// Action untuk mereset password pelanggan oleh Kasir.
 
 import { requireRole, hashPassword } from "@/lib/auth";
 import { buatPasswordSementara } from "@/lib/password";
@@ -13,27 +10,24 @@ export async function resetPasswordAction(
   _prev: { error?: string; nomorTelepon?: string; passwordSementara?: string } | undefined,
   formData: FormData,
 ): Promise<{ error?: string; nomorTelepon?: string; passwordSementara?: string } | undefined> {
-  // Satpam di pintu tombol: HANYA Kasir yang boleh reset password.
-  // (Manajer dan orang yang belum login ditolak di sini.)
+  // Memastikan hanya Kasir yang dapat melakukan reset password.
   await requireRole("KASIR");
 
-  // Ambil nomor id pelanggan yang tombolnya ditekan.
+  // Mengambil ID pelanggan dari form.
   const id = Number(formData.get("userId"));
   if (!Number.isInteger(id)) return { error: "Pelanggan tidak ditemukan" };
 
-  // Cari pelanggannya. Syarat: orangnya harus berperan PELANGGAN.
-  // (Jadi Kasir tidak bisa me-reset password sesama staf lewat cara ini.)
+  // Memastikan pelanggan ditemukan dan memiliki role PELANGGAN.
   const pelanggan = await prisma.user.findFirst({
     where: { id, role: "PELANGGAN" },
     select: { id: true, nomorTelepon: true },
   });
   if (!pelanggan) return { error: "Pelanggan tidak ditemukan" };
 
-  // Buat password sementara yang baru, acak.
+  // Membuat password sementara untuk pelanggan.
   const sementara = buatPasswordSementara();
 
-  // Simpan password sementara itu (dalam bentuk diacak / hash),
-  // dan pasang tanda wajibGantiPassword = true.
+  // Menyimpan hash password dan menandai pelanggan wajib mengganti password.
   await prisma.user.update({
     where: { id: pelanggan.id },
     data: {
@@ -42,7 +36,6 @@ export async function resetPasswordAction(
     },
   });
 
-  // Kirim password sementara ke layar Kasir supaya bisa disampaikan ke pelanggan.
-  // PENTING: password asli hanya ada di sini, SEKALI. Di database yang tersimpan cuma versi acaknya.
+  // Mengembalikan nomor telepon dan password sementara kepada Kasir.
   return { nomorTelepon: pelanggan.nomorTelepon ?? "", passwordSementara: sementara };
 }

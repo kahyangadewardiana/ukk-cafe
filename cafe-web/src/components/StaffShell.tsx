@@ -1,7 +1,7 @@
 import LogoutButton from "@/components/LogoutButton";
 import NavLinks from "@/components/NavLinks";
 
-// 1. Daftar menu Kasir (urutan sama dengan wireframe).
+// Daftar menu Kasir (urutan sama dengan wireframe).
 const MENU_KASIR = [
   { href: "/kasir/menu", label: "Daftar Menu" },
   { href: "/kasir/buat-pesanan", label: "Buat Pesanan" },

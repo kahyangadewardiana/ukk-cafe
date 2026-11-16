@@ -1,19 +1,19 @@
 "use client";
 
-// daftar menu di sidebar (kiri). Menu yang sedang dibuka ditandai hitam.
-// "use client" di atas karena kita perlu tahu alamat halaman yang sedang dibuka.
+// Komponen untuk menampilkan daftar menu navigasi sidebar.
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 export default function NavLinks({ items }: { items: { href: string; label: string }[] }) {
-  // pathname = alamat halaman sekarang, contoh: "/kasir/menu"
+  // Mengambil alamat halaman yang sedang dibuka.
   const pathname = usePathname();
 
+  // Menampilkan daftar menu dan menandai menu yang sedang aktif.
   return (
     <nav className="mt-6 flex flex-col gap-1">
       {items.map((item) => {
-        const aktif = pathname.startsWith(item.href); // menu ini yang sedang dibuka?
+        const aktif = pathname.startsWith(item.href);
         return (
           <Link
             key={item.href}
