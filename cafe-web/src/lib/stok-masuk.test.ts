@@ -23,3 +23,4 @@ describe("validasiStokMasuk", () => {
     expect(validasiStokMasuk({ bahanId: "8", jumlah: "1", tanggal: HARI_INI }, ada, HARI_INI).ok).toBe(false);
   });
 });
+

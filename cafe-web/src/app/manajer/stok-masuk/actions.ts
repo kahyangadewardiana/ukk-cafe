@@ -1,9 +1,8 @@
 "use server";
 
-// tombol "Catat Stok Masuk" (UC-17).
-// Manajer mengisi: bahan apa, berapa banyak, tanggal pembelian.
-// Sistem menyimpan catatannya DAN menambah stok bahan itu. Dua langkah ini satu paket (transaksi):
-// kalau salah satu gagal, dua-duanya batal. Jadi stok tidak mungkin bertambah tanpa catatan, atau sebaliknya.
+// Menangani proses pencatatan stok masuk.
+// Data pembelian disimpan dan stok bahan ditambahkan dalam satu transaksi.
+// Jika salah satu proses gagal, semua perubahan dibatalkan.
 
 import { revalidatePath } from "next/cache";
 import { hariIniWib } from "@/lib/format";
@@ -13,33 +12,34 @@ import { validasiStokMasuk, type ErrorStokMasuk, type IsianStokMasuk } from "@/l
 
 export type JawabanStokMasuk =
   | {
-      message?: string; // pesan umum
-      sukses?: string; // pesan berhasil
-      errors?: ErrorStokMasuk; // pesan salah per kolom
-      values?: IsianStokMasuk; // isian tadi (supaya tidak hilang kalau salah)
+      message?: string; // Pesan umum.
+      sukses?: string; // Pesan berhasil.
+      errors?: ErrorStokMasuk; // Pesan kesalahan setiap kolom.
+      values?: IsianStokMasuk; // Menyimpan kembali isian jika terjadi kesalahan.
     }
   | undefined;
 
 export async function catatStokMasukAction(_prev: JawabanStokMasuk, formData: FormData): Promise<JawabanStokMasuk> {
-  // 1. Satpam: hanya Manajer. Dia juga yang tercatat sebagai pencatat (managerId).
+  // Memastikan hanya Manajer yang dapat mencatat stok masuk.
   const manajer = await requireManajer();
 
-  // 2. Baca isian.
+  // Mengambil data dari formulir.
   const isian: IsianStokMasuk = {
     bahanId: String(formData.get("bahanId") ?? ""),
     jumlah: String(formData.get("jumlah") ?? ""),
     tanggal: String(formData.get("tanggal") ?? ""),
   };
 
-  // 3. Periksa aturan. "hariIni" memakai jam Jakarta supaya tanggal masa depan ditolak dengan benar.
+  // Memeriksa isian berdasarkan aturan stok masuk.
+  // Tanggal dibandingkan dengan hari ini berdasarkan waktu Jakarta.
   const semuaBahan = await prisma.ingredient.findMany({ select: { id: true } });
   const hasil = validasiStokMasuk(isian, new Set(semuaBahan.map((b) => b.id)), hariIniWib());
   if (!hasil.ok) return { errors: hasil.errors, values: isian };
 
-  // 4. Simpan catatan + tambah stok (satu paket).
-  //    "increment" artinya "tambah sekian ke angka yang ada di database". Ini aman kalau dua orang
-  //    mencatat bersamaan, karena yang menambah adalah database, bukan kita menghitung sendiri.
-  //    Tanggal disimpan sebagai tengah malam jam Jakarta (+07:00).
+  // Menyimpan catatan pembelian sekaligus menambahkan stok bahan.
+  // Keduanya dijalankan dalam satu transaksi database.
+  // Increment digunakan untuk menambahkan jumlah ke stok yang sudah ada.
+  // Tanggal disimpan berdasarkan waktu Jakarta (+07:00).
   const [, bahan] = await prisma.$transaction([
     prisma.stockEntry.create({
       data: {
@@ -56,11 +56,12 @@ export async function catatStokMasukAction(_prev: JawabanStokMasuk, formData: Fo
     }),
   ]);
 
-  // 5. Muat ulang halaman yang menampilkan stok.
+  // Memperbarui halaman yang menampilkan informasi stok.
   revalidatePath("/manajer/stok-masuk");
   revalidatePath("/manajer/bahan");
   revalidatePath("/manajer/menu");
 
+  // Mengirim pesan berhasil beserta jumlah stok terbaru.
   return {
     sukses: `Stok ${bahan.namaBahan} bertambah ${hasil.jumlah} ${bahan.satuanDasar}. Stok sekarang: ${bahan.stok.toString()} ${bahan.satuanDasar}`,
   };

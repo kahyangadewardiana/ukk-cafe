@@ -1,6 +1,6 @@
-// halaman "Stok Masuk" milik Manajer. Alamatnya: /manajer/stok-masuk
-// Kiri: formulir catat stok masuk. Kanan: riwayat stok masuk (sesuai wireframe W13).
-// Bisa dibuka dengan /manajer/stok-masuk?bahan=5 supaya bahan nomor 5 langsung terpilih.
+// Halaman Stok Masuk untuk Manajer.
+// Menampilkan formulir pencatatan dan riwayat stok masuk.
+// Bahan bisa dipilih otomatis melalui parameter URL ?bahan=5.
 
 import { formatAngka, formatTanggal, hariIniWib } from "@/lib/format";
 import { requireManajer } from "@/lib/guard";
@@ -10,16 +10,17 @@ import StokMasukForm from "./StokMasukForm";
 export default async function StokMasukPage({
   searchParams,
 }: {
-  // "searchParams" = bagian alamat setelah tanda tanya. Di Next.js terbaru harus ditunggu dengan await.
+  // Mengambil parameter dari alamat URL.
   searchParams: Promise<{ bahan?: string }>;
 }) {
-  await requireManajer(); // satpam: hanya Manajer
+  // Memastikan halaman hanya bisa dibuka oleh Manajer.
+  await requireManajer();
 
   const { bahan: bahanMentah } = await searchParams;
 
   const [semuaBahan, riwayat] = await Promise.all([
     prisma.ingredient.findMany({ orderBy: { namaBahan: "asc" }, select: { id: true, namaBahan: true, satuanDasar: true } }),
-    // 50 catatan terbaru. Yang tanggalnya paling baru di atas.
+    // Mengambil 50 catatan stok masuk terbaru.
     prisma.stockEntry.findMany({
       orderBy: [{ tanggalMasuk: "desc" }, { id: "desc" }],
       take: 50,
@@ -27,7 +28,7 @@ export default async function StokMasukPage({
     }),
   ]);
 
-  // Pilihan awal dari alamat: hanya dipakai kalau nomornya benar-benar ada.
+  // Memilih bahan awal jika ID dari URL tersedia di database.
   const bahanAwal = semuaBahan.some((b) => String(b.id) === bahanMentah) ? (bahanMentah as string) : "";
 
   return (
@@ -40,7 +41,7 @@ export default async function StokMasukPage({
         <div className="flex items-start gap-6">
           <div className="w-96 shrink-0">
             <StokMasukForm
-              // key berubah kalau bahan di alamat berubah -> formulir dibuat baru dengan pilihan yang benar.
+              // Membuat ulang formulir jika pilihan bahan awal berubah.
               key={bahanAwal}
               bahan={semuaBahan.map((b) => ({ id: b.id, nama: b.namaBahan, satuan: b.satuanDasar }))}
               bahanAwal={bahanAwal}
