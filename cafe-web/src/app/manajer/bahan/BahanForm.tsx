@@ -1,6 +1,6 @@
 "use client";
 
-// FILE INI: tampilan formulir bahan. Dipakai untuk TAMBAH dan UBAH (satu formulir, dua kegunaan).
+// tampilan formulir bahan. Dipakai untuk TAMBAH dan UBAH (satu formulir, dua kegunaan).
 // Isian: nama bahan, satuan dasar, batas minimum (sesuai wireframe W10).
 
 import Link from "next/link";

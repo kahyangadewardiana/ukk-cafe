@@ -1,4 +1,4 @@
-// FILE INI: menentukan tulisan status sebuah menu (Tersedia / Habis / Nonaktif / Belum ada resep).
+// menentukan tulisan status sebuah menu (Tersedia / Habis / Nonaktif / Belum ada resep).
 //
 // Aturan dari soal:
 //  - Menu NONAKTIF tidak bisa dipesan.

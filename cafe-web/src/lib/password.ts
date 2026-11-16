@@ -1,4 +1,4 @@
-// FILE INI: membuat "password sementara" untuk pelanggan yang lupa password.
+// membuat "password sementara" untuk pelanggan yang lupa password.
 // Dipakai oleh Kasir saat menekan tombol "Reset Password".
 
 import { randomInt } from "node:crypto";

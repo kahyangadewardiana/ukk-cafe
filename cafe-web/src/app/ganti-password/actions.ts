@@ -1,6 +1,6 @@
 "use server";
 
-// FILE INI: tombol "Simpan Password" di halaman Ganti Password (Kasir dan Manajer).
+// tombol "Simpan Password" di halaman Ganti Password (Kasir dan Manajer).
 // Sesuai soal UC-03: Kasir/Manajer mengisi password baru, sistem mengeceknya, lalu menyimpannya.
 
 import { redirect } from "next/navigation";

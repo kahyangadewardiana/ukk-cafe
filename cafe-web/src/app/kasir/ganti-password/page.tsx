@@ -1,4 +1,4 @@
-// FILE INI: halaman "Ganti Password" milik Kasir. Alamatnya: /kasir/ganti-password
+// halaman "Ganti Password" milik Kasir. Alamatnya: /kasir/ganti-password
 // Isinya cuma menampilkan formulir. Yang menjaga pintu (hanya Kasir boleh masuk)
 // adalah layout.tsx di folder kasir, dan yang menyimpan password adalah actions.ts.
 

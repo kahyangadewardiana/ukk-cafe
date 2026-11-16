@@ -1,6 +1,6 @@
 "use client";
 
-// FILE INI: formulir "Catat Stok Masuk" (kolom kiri halaman Stok Masuk, wireframe W13).
+// formulir "Catat Stok Masuk" (kolom kiri halaman Stok Masuk, wireframe W13).
 
 import { useActionState, useState } from "react";
 import { catatStokMasukAction } from "./actions";

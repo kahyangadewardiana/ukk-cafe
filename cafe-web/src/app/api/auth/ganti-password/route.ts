@@ -1,4 +1,4 @@
-// FILE INI: pintu API untuk Pelanggan mengganti password dari APK.
+// pintu API untuk Pelanggan mengganti password dari APK.
 // Alamatnya: POST /api/auth/ganti-password
 // Kiriman (JSON):  { "passwordBaru": "minimal8karakter" }
 // Wajib bawa tiket login di header:  Authorization: Bearer <token>

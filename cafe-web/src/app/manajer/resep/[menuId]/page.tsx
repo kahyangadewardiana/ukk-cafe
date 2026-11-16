@@ -1,4 +1,4 @@
-// FILE INI: halaman resep satu menu. Alamatnya: /manajer/resep/5 (angka 5 = nomor menu).
+// halaman resep satu menu. Alamatnya: /manajer/resep/5 (angka 5 = nomor menu).
 // Kiri: daftar menu untuk dipilih. Kanan: formulir resep menu yang dipilih (sesuai wireframe W12).
 
 import Link from "next/link";

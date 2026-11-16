@@ -1,6 +1,6 @@
 "use client";
 
-// FILE INI: tampilan formulir Ganti Password. Dipakai oleh halaman Kasir DAN halaman Manajer.
+// tampilan formulir Ganti Password. Dipakai oleh halaman Kasir DAN halaman Manajer.
 // Jadi cukup ditulis satu kali (tidak perlu copy-paste dua kali).
 // Sesuai wireframe W08: password baru + konfirmasi + tombol Simpan.
 

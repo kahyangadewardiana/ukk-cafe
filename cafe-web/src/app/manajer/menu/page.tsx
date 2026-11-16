@@ -1,4 +1,4 @@
-// FILE INI: halaman "Kelola Menu" milik Manajer. Alamatnya: /manajer/menu
+// halaman "Kelola Menu" milik Manajer. Alamatnya: /manajer/menu
 // Daftar semua menu + HPP + Margin + status (sesuai wireframe W11).
 
 import Link from "next/link";

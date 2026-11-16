@@ -1,6 +1,6 @@
 "use server";
 
-// FILE INI: tombol "Simpan" di formulir bahan. Dipakai untuk TAMBAH bahan baru dan UBAH bahan lama.
+// tombol "Simpan" di formulir bahan. Dipakai untuk TAMBAH bahan baru dan UBAH bahan lama.
 // Sesuai soal UC-13: Manajer mengisi data -> sistem memeriksa -> sistem menyimpan.
 // Sekalian UC-16: batas minimum stok adalah salah satu isian bahan.
 

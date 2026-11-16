@@ -1,4 +1,4 @@
-// FILE INI: halaman "Ganti Password" milik Manajer. Alamatnya: /manajer/ganti-password
+// halaman "Ganti Password" milik Manajer. Alamatnya: /manajer/ganti-password
 // Isinya sama persis dengan punya Kasir (memakai formulir yang sama).
 // Satpam untuk halaman ini ada di layout.tsx folder manajer (hanya Manajer boleh masuk).
 // Pintu tombol Simpan juga dijaga lagi di dalam actions.ts.

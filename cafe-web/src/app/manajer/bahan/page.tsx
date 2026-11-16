@@ -1,4 +1,4 @@
-// FILE INI: halaman "Kelola Bahan" milik Manajer. Alamatnya: /manajer/bahan
+// halaman "Kelola Bahan" milik Manajer. Alamatnya: /manajer/bahan
 // Menampilkan semua bahan dalam satu tabel (sesuai wireframe W09).
 // Berkas ini MENGGANTIKAN halaman Kelola Bahan yang lama (ditambah tombol pintasan "Stok Masuk").
 

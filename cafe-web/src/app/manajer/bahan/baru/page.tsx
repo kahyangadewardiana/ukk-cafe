@@ -1,4 +1,4 @@
-// FILE INI: halaman "Tambah Bahan". Alamatnya: /manajer/bahan/baru
+// halaman "Tambah Bahan". Alamatnya: /manajer/bahan/baru
 // Isinya hanya formulir kosong. Tombol Simpan ada di BahanForm + actions.ts.
 
 import { requireManajer } from "@/lib/guard";

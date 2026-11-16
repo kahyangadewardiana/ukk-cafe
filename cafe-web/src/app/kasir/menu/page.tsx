@@ -1,4 +1,4 @@
-// SEMENTARA: halaman uji login. Diganti dengan Daftar Menu (W02) nanti.
+// halaman uji login. Diganti dengan Daftar Menu (W02) nanti.
 // Setiap halaman yang membaca data tetap memanggil requireRole sendiri, jangan hanya
 // mengandalkan layout (layout tidak dirender ulang saat berpindah halaman).
 import { requireRole } from "@/lib/auth";

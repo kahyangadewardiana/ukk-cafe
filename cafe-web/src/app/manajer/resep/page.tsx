@@ -1,4 +1,4 @@
-// FILE INI: halaman "Kelola Resep" tanpa nomor menu. Alamatnya: /manajer/resep
+// halaman "Kelola Resep" tanpa nomor menu. Alamatnya: /manajer/resep
 // Tugasnya cuma satu: lempar ke resep menu pertama. Kalau belum ada menu, tampilkan petunjuk.
 
 import Link from "next/link";

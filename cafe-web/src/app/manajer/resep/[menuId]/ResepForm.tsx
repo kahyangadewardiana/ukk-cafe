@@ -1,6 +1,6 @@
 "use client";
 
-// FILE INI: formulir resep (bagian kanan halaman Resep).
+// formulir resep (bagian kanan halaman Resep).
 // Baris bahan bisa ditambah dan dihapus. HPP dan Margin di bawah ikut berubah saat mengetik.
 
 import { useActionState, useState } from "react";

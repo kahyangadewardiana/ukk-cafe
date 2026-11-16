@@ -1,4 +1,4 @@
-// FILE INI: halaman "Ubah Bahan". Alamatnya: /manajer/bahan/5 (angka 5 = nomor bahan).
+// halaman "Ubah Bahan". Alamatnya: /manajer/bahan/5 (angka 5 = nomor bahan).
 // Tugasnya: ambil data bahan itu dari database, lalu isikan ke formulir.
 
 import { notFound } from "next/navigation";

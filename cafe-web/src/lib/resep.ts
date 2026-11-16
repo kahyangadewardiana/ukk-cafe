@@ -1,4 +1,4 @@
-// FILE INI: aturan untuk resep (daftar bahan + takaran untuk 1 porsi menu).
+// aturan untuk resep (daftar bahan + takaran untuk 1 porsi menu).
 //
 // Aturan:
 //  - Resep minimal punya 1 bahan (menu tanpa resep tidak bisa dipesan).

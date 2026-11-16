@@ -1,6 +1,6 @@
 "use client";
 
-// FILE INI: daftar menu di sidebar (kiri). Menu yang sedang dibuka ditandai hitam.
+// daftar menu di sidebar (kiri). Menu yang sedang dibuka ditandai hitam.
 // "use client" di atas karena kita perlu tahu alamat halaman yang sedang dibuka.
 
 import Link from "next/link";

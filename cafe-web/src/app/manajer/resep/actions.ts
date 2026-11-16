@@ -1,6 +1,6 @@
 "use server";
 
-// FILE INI: tombol "Simpan Resep" (UC-15).
+// tombol "Simpan Resep" (UC-15).
 // Cara simpan: resep lama menu itu DIHAPUS semua, lalu diganti resep baru. Dua langkah ini dibungkus
 // jadi satu "paket" (transaksi): kalau langkah ke-2 gagal, langkah ke-1 dibatalkan juga.
 // Jadi tidak mungkin resep jadi setengah-setengah atau malah kosong.

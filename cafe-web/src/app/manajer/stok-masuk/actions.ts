@@ -1,6 +1,6 @@
 "use server";
 
-// FILE INI: tombol "Catat Stok Masuk" (UC-17).
+// tombol "Catat Stok Masuk" (UC-17).
 // Manajer mengisi: bahan apa, berapa banyak, tanggal pembelian.
 // Sistem menyimpan catatannya DAN menambah stok bahan itu. Dua langkah ini satu paket (transaksi):
 // kalau salah satu gagal, dua-duanya batal. Jadi stok tidak mungkin bertambah tanpa catatan, atau sebaliknya.

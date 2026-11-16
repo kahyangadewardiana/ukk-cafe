@@ -1,4 +1,4 @@
-// FILE INI: halaman "Stok Masuk" milik Manajer. Alamatnya: /manajer/stok-masuk
+// halaman "Stok Masuk" milik Manajer. Alamatnya: /manajer/stok-masuk
 // Kiri: formulir catat stok masuk. Kanan: riwayat stok masuk (sesuai wireframe W13).
 // Bisa dibuka dengan /manajer/stok-masuk?bahan=5 supaya bahan nomor 5 langsung terpilih.
 

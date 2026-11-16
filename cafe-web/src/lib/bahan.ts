@@ -1,4 +1,4 @@
-// FILE INI: aturan untuk data bahan. Isinya "pemeriksa" yang berjalan di server.
+// aturan untuk data bahan. Isinya "pemeriksa" yang berjalan di server.
 // Tidak ada hubungan dengan database atau tampilan, jadi gampang diuji.
 //
 // Aturan dari soal:

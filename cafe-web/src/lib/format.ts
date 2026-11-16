@@ -1,4 +1,4 @@
-// FILE INI: alat kecil untuk merapikan tulisan di layar.
+// alat kecil untuk merapikan tulisan di layar.
 // Angka 2500 jadi "2.500", angka 180 jadi "Rp180", tanggal jadi "08 Nov 2026".
 // Berkas ini MENGGANTIKAN format.ts yang lama (isinya sama, ditambah jam Indonesia dan "hari ini").
 

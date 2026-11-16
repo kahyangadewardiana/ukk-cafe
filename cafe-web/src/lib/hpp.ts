@@ -1,4 +1,4 @@
-// FILE INI: menghitung HPP dan Margin sebuah menu.
+// menghitung HPP dan Margin sebuah menu.
 //
 // Rumus dari soal:
 //   HPP    = jumlah dari (takaran bahan x harga bahan per satuan dasar)  untuk semua bahan di resep

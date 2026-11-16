@@ -1,4 +1,4 @@
-// FILE INI: "bingkai" halaman staf: sidebar di kiri, isi halaman di kanan (sesuai wireframe).
+// "bingkai" halaman staf: sidebar di kiri, isi halaman di kanan (sesuai wireframe).
 // Berkas ini MENGGANTIKAN StaffShell.tsx yang lama (menu Manajer sekarang lengkap).
 
 import LogoutButton from "@/components/LogoutButton";

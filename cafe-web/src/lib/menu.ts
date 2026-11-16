@@ -1,4 +1,4 @@
-// FILE INI: aturan untuk data menu. Hanya "pemeriksa", tidak menyentuh database.
+// aturan untuk data menu. Hanya "pemeriksa", tidak menyentuh database.
 //
 // Aturan:
 //  - Nama menu wajib diisi (maksimal 100 huruf, sesuai kolom database).

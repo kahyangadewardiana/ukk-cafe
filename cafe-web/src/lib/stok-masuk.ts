@@ -1,4 +1,4 @@
-// FILE INI: aturan untuk mencatat stok masuk (penerimaan bahan).
+// aturan untuk mencatat stok masuk (penerimaan bahan).
 //
 // Aturan:
 //  - Bahan harus dipilih dan terdaftar.

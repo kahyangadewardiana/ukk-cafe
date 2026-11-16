@@ -1,4 +1,4 @@
-// FILE INI: halaman "Ubah Menu". Alamatnya: /manajer/menu/5 (angka 5 = nomor menu).
+// halaman "Ubah Menu". Alamatnya: /manajer/menu/5 (angka 5 = nomor menu).
 
 import { notFound } from "next/navigation";
 import { requireManajer } from "@/lib/guard";
