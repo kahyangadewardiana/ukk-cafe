@@ -1,14 +1,16 @@
 "use client";
 
-// formulir resep (bagian kanan halaman Resep).
-// Baris bahan bisa ditambah dan dihapus. HPP dan Margin di bawah ikut berubah saat mengetik.
+// Formulir untuk mengatur bahan dan takaran resep menu.
+// HPP dan margin dihitung otomatis saat isian berubah.
 
 import { useActionState, useState } from "react";
 import { simpanResepAction } from "../actions";
 
+// Data bahan yang tersedia.
 type OpsiBahan = { id: number; nama: string; satuan: string; harga: string | null };
 type Baris = { kunci: number; bahanId: string; jumlah: string };
 
+// Data yang diterima oleh formulir.
 type Props = {
   menuId: number;
   namaMenu: string;
@@ -17,29 +19,32 @@ type Props = {
   awal: { bahanId: string; jumlah: string }[];
 };
 
-// Rapikan angka untuk tampilan (Rp1.234,5). Hanya untuk dilihat, bukan untuk disimpan.
+// Mengubah angka menjadi format Rupiah untuk tampilan.
 const rupiah = (n: number) => "Rp" + n.toLocaleString("id-ID", { maximumFractionDigits: 2 });
 
 export default function ResepForm({ menuId, namaMenu, hargaJual, bahan, awal }: Props) {
+  // Mengelola hasil penyimpanan resep.
   const [state, formAction, pending] = useActionState(simpanResepAction, undefined);
 
-  // "kunci" = nomor unik tiap baris supaya React tidak tertukar saat ada baris dihapus.
+  // Menyimpan daftar bahan dan takaran yang diisi.
   const [baris, setBaris] = useState<Baris[]>(
     awal.length > 0 ? awal.map((a, i) => ({ kunci: i, ...a })) : [{ kunci: 0, bahanId: "", jumlah: "" }],
   );
   const [kunciBerikut, setKunciBerikut] = useState(awal.length > 0 ? awal.length : 1);
 
+  // Mengubah data pada baris tertentu.
   const ubah = (kunci: number, perubahan: Partial<Baris>) =>
     setBaris((lama) => lama.map((b) => (b.kunci === kunci ? { ...b, ...perubahan } : b)));
+  // Menambahkan baris bahan baru.
   const tambah = () => {
     setBaris((lama) => [...lama, { kunci: kunciBerikut, bahanId: "", jumlah: "" }]);
     setKunciBerikut((k) => k + 1);
   };
+  // Menghapus baris bahan yang dipilih.
   const hapus = (kunci: number) => setBaris((lama) => lama.filter((b) => b.kunci !== kunci));
 
-  // ---- HITUNG HPP UNTUK TAMPILAN (perkiraan, memakai angka biasa) ----
-  // HPP = jumlah (takaran x harga bahan). Kalau ada baris yang belum lengkap atau bahannya belum punya harga -> "-".
-  // Angka resmi yang tampil di daftar menu dihitung di server memakai Decimal. Ini hanya pratinjau.
+  // Menghitung HPP sementara untuk ditampilkan pada formulir.
+  // Jika data belum lengkap atau bahan belum memiliki harga, HPP ditampilkan "-".
   let hpp: number | null = 0;
   for (const b of baris) {
     const info = bahan.find((x) => String(x.id) === b.bahanId);
@@ -50,6 +55,7 @@ export default function ResepForm({ menuId, namaMenu, hargaJual, bahan, awal }: 
     }
     hpp += takaran * Number(info.harga);
   }
+  // Menghitung margin dari harga jual dikurangi HPP.
   const margin = hpp === null ? null : Number(hargaJual) - hpp;
 
   return (
@@ -57,6 +63,7 @@ export default function ResepForm({ menuId, namaMenu, hargaJual, bahan, awal }: 
       <h2 className="mb-4 text-lg font-bold">Resep: {namaMenu}</h2>
       <input type="hidden" name="menuId" value={menuId} />
 
+      {/* Tampilkan pesan hasil penyimpanan. */}
       {state?.message && (
         <div role="alert" className="mb-4 border-2 border-black px-3 py-2 text-sm font-semibold">
           {state.message}
@@ -68,7 +75,7 @@ export default function ResepForm({ menuId, namaMenu, hargaJual, bahan, awal }: 
         </div>
       )}
 
-      {/* Judul kolom */}
+      {/* Judul kolom daftar bahan. */}
       <div className="mb-2 grid grid-cols-[1fr_140px_110px_44px] gap-3 bg-neutral-200 px-3 py-2 text-xs font-bold">
         <span>Bahan</span>
         <span>Takaran (1 porsi)</span>
@@ -76,9 +83,10 @@ export default function ResepForm({ menuId, namaMenu, hargaJual, bahan, awal }: 
         <span />
       </div>
 
+      {/* Tampilkan setiap baris bahan dalam resep. */}
       {baris.map((b, i) => {
         const info = bahan.find((x) => String(x.id) === b.bahanId);
-        const salah = state?.errorsBaris?.[i]; // pesan salah untuk baris ini (kalau ada)
+        const salah = state?.errorsBaris?.[i]; // Ambil pesan kesalahan pada baris ini.
         return (
           <div key={b.kunci} className="mb-3">
             <div className="grid grid-cols-[1fr_140px_110px_44px] items-center gap-3 px-3">
@@ -102,7 +110,7 @@ export default function ResepForm({ menuId, namaMenu, hargaJual, bahan, awal }: 
                 onChange={(e) => ubah(b.kunci, { jumlah: e.target.value })}
                 className="h-10 rounded-lg border border-neutral-800 px-3 text-sm"
               />
-              {/* Satuan hanya untuk dilihat (otomatis ikut bahan yang dipilih). */}
+              {/* Tampilkan satuan sesuai bahan yang dipilih. */}
               <div className="flex h-10 items-center rounded-lg border border-neutral-300 bg-neutral-200 px-3 text-sm text-neutral-700">
                 {info?.satuan ?? "-"}
               </div>
@@ -122,11 +130,12 @@ export default function ResepForm({ menuId, namaMenu, hargaJual, bahan, awal }: 
         );
       })}
 
+      {/* Tombol untuk menambahkan bahan. */}
       <button type="button" onClick={tambah} className="ml-3 mt-1 h-10 rounded-lg border border-neutral-800 px-4 text-sm font-semibold hover:bg-neutral-100">
         + Tambah Bahan
       </button>
 
-      {/* Kartu HPP dan Margin */}
+      {/* Tampilkan hasil perhitungan HPP dan margin. */}
       <div className="mt-6 grid grid-cols-2 gap-4">
         <div className="rounded-xl border border-neutral-300 bg-neutral-100 p-4">
           <p className="text-xs font-semibold text-neutral-600">HPP</p>
@@ -143,6 +152,7 @@ export default function ResepForm({ menuId, namaMenu, hargaJual, bahan, awal }: 
         </p>
       )}
 
+      {/* Informasi satuan dan tombol simpan resep. */}
       <div className="mt-6 flex items-center justify-between">
         <p className="text-xs text-neutral-600">Satuan dasar bahan: g, ml, atau pcs</p>
         <button type="submit" disabled={pending} className="h-11 rounded-lg bg-black px-8 text-sm font-semibold text-white disabled:bg-neutral-400">

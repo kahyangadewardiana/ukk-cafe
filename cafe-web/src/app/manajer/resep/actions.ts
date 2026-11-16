@@ -1,47 +1,47 @@
 "use server";
 
-// tombol "Simpan Resep" (UC-15).
-// Cara simpan: resep lama menu itu DIHAPUS semua, lalu diganti resep baru. Dua langkah ini dibungkus
-// jadi satu "paket" (transaksi): kalau langkah ke-2 gagal, langkah ke-1 dibatalkan juga.
-// Jadi tidak mungkin resep jadi setengah-setengah atau malah kosong.
+// Menangani proses penyimpanan resep menu.
+// Resep lama dihapus dan diganti dengan resep baru dalam satu transaksi.
+// Jika penyimpanan gagal, perubahan akan dibatalkan.
 
 import { revalidatePath } from "next/cache";
 import { requireManajer } from "@/lib/guard";
 import { prisma } from "@/lib/prisma";
 import { validasiResep, type ErrorBaris } from "@/lib/resep";
 
-// Satu baris di formulir: bahan apa, berapa takarannya.
+// Data bahan dan takaran dari formulir.
 export type BarisForm = { bahanId: string; jumlah: string };
 
+// Hasil proses penyimpanan resep.
 export type JawabanResep =
   | {
-      message?: string; // pesan umum (merah)
+      message?: string; // pesan kesalahan
       sukses?: string; // pesan berhasil
-      errorsBaris?: ErrorBaris[]; // pesan salah per baris
+      errorsBaris?: ErrorBaris[]; // kesalahan pada setiap baris
     }
   | undefined;
 
 export async function simpanResepAction(_prev: JawabanResep, formData: FormData): Promise<JawabanResep> {
-  // 1. Satpam: hanya Manajer.
+  // Pastikan hanya Manajer yang dapat menyimpan resep.
   await requireManajer();
 
-  // 2. Menu yang mana?
+  // Ambil dan periksa ID menu.
   const menuId = Number(formData.get("menuId"));
   if (!Number.isInteger(menuId)) return { message: "Menu tidak ditemukan" };
   const menu = await prisma.menu.findUnique({ where: { id: menuId }, select: { id: true } });
   if (!menu) return { message: "Menu tidak ditemukan" };
 
-  // 3. Baca baris-baris resep. Formulir mengirim "bahanId" dan "jumlah" berulang-ulang, satu pasang per baris.
+  // Ambil data bahan dan takaran dari formulir.
   const bahanIds = formData.getAll("bahanId").map(String);
   const jumlahs = formData.getAll("jumlah").map(String);
   const isian = bahanIds.map((b, i) => ({ bahanId: b, jumlah: jumlahs[i] ?? "" }));
 
-  // 4. Periksa aturan. Butuh daftar nomor bahan yang benar-benar ada (supaya bahan palsu ditolak).
+  // Validasi resep dan pastikan semua bahan tersedia di database.
   const semuaBahan = await prisma.ingredient.findMany({ select: { id: true } });
   const hasil = validasiResep(isian, new Set(semuaBahan.map((b) => b.id)));
   if (!hasil.ok) return { message: hasil.message, errorsBaris: hasil.errorsBaris };
 
-  // 5. Simpan: hapus resep lama, tulis resep baru (satu paket).
+  // Ganti resep lama dengan resep baru dalam satu transaksi.
   await prisma.$transaction([
     prisma.recipe.deleteMany({ where: { menuId } }),
     prisma.recipe.createMany({
@@ -49,7 +49,7 @@ export async function simpanResepAction(_prev: JawabanResep, formData: FormData)
     }),
   ]);
 
-  // 6. Muat ulang halaman yang menampilkan resep/HPP/status.
+  // Perbarui halaman yang menampilkan resep, HPP, dan status menu.
   revalidatePath("/manajer/menu");
   revalidatePath(`/manajer/resep/${menuId}`);
   return { sukses: "Resep tersimpan" };

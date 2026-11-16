@@ -1,10 +1,10 @@
-// aturan untuk resep (daftar bahan + takaran untuk 1 porsi menu).
+// FILE INI: Mengatur aturan validasi resep menu.
 //
-// Aturan:
-//  - Resep minimal punya 1 bahan (menu tanpa resep tidak bisa dipesan).
-//  - Bahan harus sudah terdaftar di Kelola Bahan (bahan asal-asalan ditolak).
-//  - Satu bahan tidak boleh muncul dua kali di resep yang sama.
-//  - Takaran harus lebih dari 0, paling banyak 3 angka di belakang koma (sama seperti stok).
+// Aturan resep:
+// - Minimal memiliki 1 bahan.
+// - Bahan harus terdaftar di database.
+// - Bahan yang sama tidak boleh dimasukkan dua kali.
+// - Takaran harus lebih dari 0 dengan maksimal 3 angka desimal.
 
 export type BarisIsian = { bahanId: string; jumlah: string };
 export type ErrorBaris = { bahanId?: string; jumlah?: string };
@@ -13,7 +13,7 @@ export type HasilResep =
   | { ok: true; baris: { bahanId: number; jumlah: string }[] }
   | { ok: false; message?: string; errorsBaris: ErrorBaris[] };
 
-// Ubah tulisan takaran jadi tulisan angka rapi. Harus > 0. Boleh koma atau titik.
+// Memeriksa dan merapikan format takaran.
 export function bacaTakaran(mentah: string): string | null {
   const s = mentah.trim().replace(",", ".");
   if (!/^\d+(\.\d{1,3})?$/.test(s)) return null;
@@ -22,22 +22,23 @@ export function bacaTakaran(mentah: string): string | null {
   return s;
 }
 
-// "idBahanYangAda" = nomor bahan yang benar-benar ada di database (diambil oleh pemanggil).
+// Memeriksa bahan dan takaran yang dimasukkan ke dalam resep.
 export function validasiResep(isian: BarisIsian[], idBahanYangAda: Set<number>): HasilResep {
+  // Resep tidak boleh kosong.
   if (isian.length === 0) {
     return { ok: false, message: "Resep minimal punya 1 bahan", errorsBaris: [] };
   }
 
   const errorsBaris: ErrorBaris[] = isian.map(() => ({}));
   const baris: { bahanId: number; jumlah: string }[] = [];
-  const sudahDipakai = new Set<number>(); // untuk mendeteksi bahan kembar
+  const sudahDipakai = new Set<number>(); // Menyimpan ID bahan yang sudah dipilih.
   let adaSalah = false;
 
   isian.forEach((b, i) => {
     const err = errorsBaris[i];
     const id = b.bahanId.trim() === "" ? NaN : Number(b.bahanId);
 
-    // 1. BAHAN: harus dipilih, dan harus terdaftar.
+    // Memastikan bahan dipilih, terdaftar, dan tidak duplikat.
     if (!Number.isInteger(id)) {
       err.bahanId = "Pilih bahan";
     } else if (!idBahanYangAda.has(id)) {
@@ -48,14 +49,16 @@ export function validasiResep(isian: BarisIsian[], idBahanYangAda: Set<number>):
       sudahDipakai.add(id);
     }
 
-    // 2. TAKARAN: angka lebih dari 0.
+    // Memastikan takaran berupa angka lebih dari 0.
     const takaran = bacaTakaran(b.jumlah);
     if (takaran === null) err.jumlah = "Takaran harus angka lebih dari 0 (maksimal 3 angka di belakang koma)";
 
+    // Menyimpan baris jika tidak memiliki kesalahan.
     if (err.bahanId || err.jumlah) adaSalah = true;
     else baris.push({ bahanId: id, jumlah: takaran as string });
   });
 
+  // Mengembalikan hasil validasi.
   if (adaSalah) return { ok: false, errorsBaris };
   return { ok: true, baris };
 }
