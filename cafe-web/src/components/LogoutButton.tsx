@@ -1,5 +1,6 @@
 import { logoutAction } from "@/app/login/actions";
 
+// Halaman logout dan ngedirect ke halaman login
 export default function LogoutButton() {
   return (
     <form action={logoutAction}>

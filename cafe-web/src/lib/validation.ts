@@ -1,15 +1,10 @@
-// Aturan validasi akun (soal Lampiran A bagian 2, "Akun Pelanggan").
-// Keputusan format nomor HP (tulis juga di README):
-//  - Spasi, tanda "-", "(", ")" dan "." dibuang sebelum dicek.
-//  - Awalan "+62" diubah menjadi "0" (+6281234567890 sama dengan 081234567890),
-//    sehingga satu nomor tidak bisa terdaftar dua kali dengan penulisan berbeda.
-//  - Hanya angka, minimal 10 digit (aturan soal), maksimal 15 digit (keputusan kami).
-//  - Nomor yang mengandung huruf ditolak (aturan soal).
+// Mengatur aturan validasi nomor HP dan password sesuai ketentuan aplikasi.
 
+// Batas minimal dan maksimal password.
 export const PASSWORD_MIN = 8;
-// bcrypt hanya memakai 72 byte pertama password, jadi batas atas dipasang.
 export const PASSWORD_MAX_BYTES = 72;
 
+// Membersihkan format nomor HP dan mengubah awalan +62 menjadi 0.
 export function normalisasiNomorHp(raw: string): string {
   let s = raw.trim().replace(/[\s\-().]/g, "");
   if (s.startsWith("+62")) s = "0" + s.slice(3);
@@ -18,6 +13,7 @@ export function normalisasiNomorHp(raw: string): string {
 
 export type HasilNomorHp = { value: string } | { error: string };
 
+// Memeriksa format dan panjang nomor HP sebelum digunakan.
 export function validasiNomorHp(raw: string): HasilNomorHp {
   const s = normalisasiNomorHp(raw);
   if (s === "") return { error: "Nomor HP wajib diisi" };
@@ -28,7 +24,7 @@ export function validasiNomorHp(raw: string): HasilNomorHp {
   return { value: s };
 }
 
-// Mengembalikan pesan kesalahan, atau null bila password valid.
+// Memeriksa panjang password dan mengembalikan pesan jika tidak valid.
 export function validasiPassword(password: string): string | null {
   if (password.length < PASSWORD_MIN) return `Password minimal ${PASSWORD_MIN} karakter`;
   if (new TextEncoder().encode(password).length > PASSWORD_MAX_BYTES) {
