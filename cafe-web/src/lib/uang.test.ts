@@ -19,3 +19,5 @@ describe("parseSkala / formatSkala", () => {
     expect(parseSkala("0.1", 3) + parseSkala("0.2", 3)).toBe(parseSkala("0.3", 3));
   });
 });
+
+

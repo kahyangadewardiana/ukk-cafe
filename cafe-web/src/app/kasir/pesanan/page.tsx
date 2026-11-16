@@ -1,9 +1,5 @@
-// FILE INI: halaman "Daftar Pesanan" milik Kasir. Alamatnya: /kasir/pesanan (wireframe W05)
-// Tab status: Semua, Baru, Diproses, Selesai, Dibatalkan (lewat alamat ?status=BARU dst).
-// Tombol di kolom Aksi:
-//   Baru     -> [Proses] [Batalkan]
-//   Diproses -> [Selesaikan]
-//   lainnya  -> [Lihat Struk]
+// Halaman Daftar Pesanan untuk Kasir.
+// Menampilkan pesanan berdasarkan status dan menyediakan tombol untuk mengelolanya.
 
 import Link from "next/link";
 import { requireRole } from "@/lib/auth";
@@ -12,6 +8,7 @@ import { LABEL_STATUS_PESANAN, type StatusPesanan } from "@/lib/pesanan";
 import { prisma } from "@/lib/prisma";
 import { batalkanAction, ubahStatusAction } from "./actions";
 
+// Daftar tab untuk memfilter pesanan berdasarkan status.
 const TAB: { nilai: "" | StatusPesanan; label: string }[] = [
   { nilai: "", label: "Semua" },
   { nilai: "BARU", label: "Baru" },
@@ -20,7 +17,7 @@ const TAB: { nilai: "" | StatusPesanan; label: string }[] = [
   { nilai: "DIBATALKAN", label: "Dibatalkan" },
 ];
 
-// Gaya label status (hitam-putih).
+// Mengatur tampilan label untuk setiap status pesanan.
 const GAYA_STATUS: Record<StatusPesanan, string> = {
   BARU: "border-black bg-white",
   DIPROSES: "border-black bg-neutral-300",
@@ -28,22 +25,27 @@ const GAYA_STATUS: Record<StatusPesanan, string> = {
   DIBATALKAN: "border-dashed border-black bg-white text-neutral-600",
 };
 
+// Gaya dasar untuk tombol aksi.
 const tombol = "rounded-lg border px-3 py-1 text-xs font-semibold ";
 
 export default async function DaftarPesananPage({
   searchParams,
 }: {
+  // Mengambil status dan pesan dari URL.
   searchParams: Promise<{ status?: string; info?: string; galat?: string }>;
 }) {
-  await requireRole("KASIR"); // satpam: hanya Kasir
+  // Memastikan hanya Kasir yang dapat membuka halaman ini.
+  await requireRole("KASIR");
 
   const { status = "", info, galat } = await searchParams;
-  // Hanya terima status yang benar (alamat ngawur dianggap "Semua").
+
+  // Memastikan status yang dipilih sesuai dengan pilihan yang tersedia.
   const filter = (["BARU", "DIPROSES", "SELESAI", "DIBATALKAN"] as const).find((s) => s === status);
 
+  // Mengambil maksimal 100 pesanan terbaru beserta data pembuat dan itemnya.
   const daftar = await prisma.order.findMany({
     where: filter ? { status: filter } : {},
-    orderBy: { id: "desc" }, // yang terbaru di atas
+    orderBy: { id: "desc" },
     take: 100,
     include: {
       createdBy: { select: { role: true } },
@@ -55,9 +57,11 @@ export default async function DaftarPesananPage({
     <>
       <h1 className="mb-6 text-2xl font-bold">Daftar Pesanan</h1>
 
+      {/* Menampilkan pesan berhasil atau kesalahan. */}
       {info && <div role="status" className="mb-4 border border-black bg-neutral-100 px-3 py-2 text-sm font-semibold">{info}</div>}
       {galat && <div role="alert" className="mb-4 border-2 border-black px-3 py-2 text-sm font-semibold">{galat}</div>}
 
+      {/* Tab untuk memilih daftar pesanan berdasarkan status. */}
       <nav className="mb-4 flex gap-2">
         {TAB.map((t) => {
           const aktif = (filter ?? "") === t.nilai;
@@ -73,6 +77,7 @@ export default async function DaftarPesananPage({
         })}
       </nav>
 
+      {/* Tabel untuk menampilkan informasi pesanan. */}
       <table className="w-full border border-neutral-800 text-sm">
         <thead className="bg-neutral-200 text-xs">
           <tr>
@@ -96,7 +101,7 @@ export default async function DaftarPesananPage({
             <tr key={p.id} className="border-t border-neutral-300">
               <td className="px-3 py-3 font-semibold">{p.nomorPesanan}</td>
               <td className="px-3 py-3 text-center">{p.nomorMeja}</td>
-              {/* Pesanan buatan Kasir = "Kasir". Selain itu (dibuat Pelanggan) = "APK". */}
+              {/* Menampilkan asal pesanan, dari Kasir atau aplikasi pelanggan. */}
               <td className="px-3 py-3">{p.createdBy.role === "KASIR" ? "Kasir" : "APK"}</td>
               <td className="px-3 py-3">{p.items.map((i) => `${i.menu.namaMenu} × ${i.jumlah}`).join(", ")}</td>
               <td className="px-3 py-3 text-right">{formatRupiah(p.total)}</td>
@@ -108,6 +113,7 @@ export default async function DaftarPesananPage({
               </td>
               <td className="px-3 py-3">
                 <div className="flex gap-2">
+                  {/* Pesanan baru dapat diproses atau dibatalkan. */}
                   {p.status === "BARU" && (
                     <>
                       <form action={ubahStatusAction}>
@@ -123,6 +129,8 @@ export default async function DaftarPesananPage({
                       </form>
                     </>
                   )}
+
+                  {/* Pesanan yang sedang diproses dapat diselesaikan. */}
                   {p.status === "DIPROSES" && (
                     <form action={ubahStatusAction}>
                       <input type="hidden" name="id" value={p.id} />
@@ -131,7 +139,8 @@ export default async function DaftarPesananPage({
                       <button type="submit" className={tombol + "border-black bg-black text-white"}>Selesaikan</button>
                     </form>
                   )}
-                  {/* Struk bisa dilihat untuk pesanan apa pun. */}
+
+                  {/* Tombol untuk melihat struk pesanan. */}
                   <Link href={`/kasir/pesanan/${p.id}`} className={tombol + "border-neutral-800 hover:bg-neutral-100"}>Lihat Struk</Link>
                 </div>
               </td>
@@ -140,6 +149,7 @@ export default async function DaftarPesananPage({
         </tbody>
       </table>
 
+      {/* Keterangan aturan perubahan status dan jumlah pesanan yang ditampilkan. */}
       <p className="mt-4 text-xs text-neutral-600">
         * Status berurutan: Baru → Diproses → Selesai (tidak boleh loncat).
         <br />* Batalkan hanya saat status Baru; stok bahan kembali ke stok. Menampilkan 100 pesanan terbaru.

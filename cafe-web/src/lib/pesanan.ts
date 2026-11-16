@@ -1,31 +1,30 @@
 import { parseSkala, SKALA_STOK } from "./uang";
 
-
 export const SERVICE_PERSEN = 5n;
 export const PAJAK_PERSEN = 10n;
 
 export type Biaya = { subtotal: bigint; service: bigint; pajak: bigint; total: bigint };
 
 export function hitungBiaya(subtotalSen: bigint): Biaya {
-  // "+ 50n" lalu dibagi 100 = pembulatan ke terdekat (pembagian bigint membuang sisa).
+  // Menghitung biaya layanan dan pajak dengan pembulatan.
   const service = (subtotalSen * SERVICE_PERSEN + 50n) / 100n;
   const pajak = ((subtotalSen + service) * PAJAK_PERSEN + 50n) / 100n;
   return { subtotal: subtotalSen, service, pajak, total: subtotalSen + service + pajak };
 }
 
 // ------------------------------------------------------------------ KEBUTUHAN BAHAN
-// Satu baris resep: butuh bahan nomor sekian, sebanyak sekian "mili" untuk 1 porsi.
+// Data bahan yang dibutuhkan untuk membuat satu porsi menu.
 export type ResepMili = { ingredientId: number; takaranMili: bigint };
-// Satu item pesanan: berapa porsi + resep menu itu.
+// Data jumlah pesanan dan resep menu.
 export type ItemDenganResep = { jumlah: number; resep: ResepMili[] };
 
-// Kebutuhan GABUNGAN seluruh item. Bahan yang sama dipakai banyak menu -> dijumlahkan.
-// Contoh: Latte x2 (susu 150) + Cappuccino x1 (susu 100) -> susu butuh 2x150 + 100 = 400.
+// Menghitung total kebutuhan bahan dari semua menu yang dipesan.
+// Jika beberapa menu memakai bahan yang sama, kebutuhannya dijumlahkan.
 export function hitungKebutuhan(items: ItemDenganResep[]): Map<number, bigint> {
   const total = new Map<number, bigint>();
   for (const item of items) {
     for (const r of item.resep) {
-      const pakai = r.takaranMili * BigInt(item.jumlah); // takaran x jumlah porsi
+      const pakai = r.takaranMili * BigInt(item.jumlah); // Kebutuhan per porsi dikali jumlah pesanan.
       total.set(r.ingredientId, (total.get(r.ingredientId) ?? 0n) + pakai);
     }
   }
@@ -34,18 +33,18 @@ export function hitungKebutuhan(items: ItemDenganResep[]): Map<number, bigint> {
 
 export type Kekurangan = { ingredientId: number; dibutuhkanMili: bigint; tersediaMili: bigint };
 
-// Bandingkan kebutuhan dengan stok. Yang stoknya kurang dicatat (untuk ditampilkan ke Kasir).
-// Stok SAMA dengan kebutuhan = cukup (stok jadi 0, itu boleh).
+// Memeriksa bahan yang stoknya kurang dari jumlah yang dibutuhkan.
+// Stok yang jumlahnya sama dengan kebutuhan tetap dianggap cukup.
 export function cariKekurangan(kebutuhan: Map<number, bigint>, stok: Map<number, bigint>): Kekurangan[] {
   const hasil: Kekurangan[] = [];
   for (const [ingredientId, dibutuhkanMili] of kebutuhan) {
     const tersediaMili = stok.get(ingredientId) ?? 0n;
     if (tersediaMili < dibutuhkanMili) hasil.push({ ingredientId, dibutuhkanMili, tersediaMili });
   }
-  return hasil.sort((a, b) => a.ingredientId - b.ingredientId); // urutan tetap supaya mudah dibaca
+  return hasil.sort((a, b) => a.ingredientId - b.ingredientId); // Mengurutkan berdasarkan ID bahan.
 }
 
-// Ubah takaran dari database ("18" atau "18.500") jadi mili.
+// Mengubah takaran bahan dari database menjadi satuan mili.
 export const takaranKeMili = (nilai: { toString(): string }): bigint => parseSkala(nilai, SKALA_STOK);
 
 // ------------------------------------------------------------------ STATUS
@@ -58,24 +57,25 @@ export const LABEL_STATUS_PESANAN: Record<StatusPesanan, string> = {
   DIBATALKAN: "Dibatalkan",
 };
 
-// Status berjenjang: Baru -> Diproses -> Selesai. Tidak boleh loncat, tidak boleh mundur.
-// Mengembalikan status berikutnya, atau null kalau sudah tidak bisa maju.
+// Mengatur urutan perubahan status pesanan.
+// Status hanya bisa maju dari Baru ke Diproses, lalu Selesai.
 export function statusBerikut(sekarang: StatusPesanan): "DIPROSES" | "SELESAI" | null {
   if (sekarang === "BARU") return "DIPROSES";
   if (sekarang === "DIPROSES") return "SELESAI";
   return null;
 }
 
-// Batal hanya boleh saat Baru. Setelah Diproses minumannya sudah dibuat, bahan tidak bisa kembali.
+// Pesanan hanya bisa dibatalkan saat statusnya masih Baru.
 export const bolehBatal = (sekarang: StatusPesanan): boolean => sekarang === "BARU";
 
-// Nomor pesanan yang tampil di struk. id 7 -> "KS-0007".
+// Membuat nomor pesanan untuk ditampilkan pada struk.
+// Contoh: ID 7 menjadi "KS-0007".
 export const nomorPesananDariId = (id: number): string => "KS-" + String(id).padStart(4, "0");
 
 // ------------------------------------------------------------------ PEMERIKSAAN ISIAN
 export const MEJA_MIN = 1;
 export const MEJA_MAKS = 10;
-export const JUMLAH_MAKS = 999; // batas wajar satu item (supaya angkanya tidak ngawur)
+export const JUMLAH_MAKS = 999; // Batas maksimal jumlah untuk satu menu.
 export const METODE = ["TUNAI", "QRIS"] as const;
 export type Metode = (typeof METODE)[number];
 
@@ -93,18 +93,18 @@ export type HasilIsianPesanan =
 export function validasiIsianPesanan(isian: IsianPesanan): HasilIsianPesanan {
   const errors: ErrorPesanan = {};
 
-  // NOMOR MEJA: bilangan bulat 1 sampai 10. Di luar itu ditolak.
+  // Memeriksa nomor meja harus berupa angka bulat dari 1 sampai 10.
   const mejaTeks = isian.nomorMeja.trim();
   const meja = /^\d+$/.test(mejaTeks) ? Number(mejaTeks) : NaN;
   if (mejaTeks === "") errors.nomorMeja = "Pilih nomor meja";
   else if (!(meja >= MEJA_MIN && meja <= MEJA_MAKS)) errors.nomorMeja = `Nomor meja harus 1 sampai ${MEJA_MAKS}`;
 
-  // METODE BAYAR: Tunai atau QRIS.
+  // Memeriksa metode pembayaran yang dipilih.
   const metode = METODE.find((m) => m === isian.metode);
   if (!metode) errors.metode = "Pilih metode bayar (Tunai atau QRIS)";
 
-  // ITEM: minimal 1. Tiap item: nomor menu bulat, jumlah bulat 1..999.
-  // Menu yang sama muncul dua kali -> digabung (jumlahnya dijumlahkan).
+  // Memeriksa menu dan jumlah yang dipesan.
+  // Jika menu yang sama dipilih beberapa kali, jumlahnya akan digabung.
   const gabung = new Map<number, number>();
   let itemSalah = false;
   for (const it of isian.items) {
@@ -120,6 +120,7 @@ export function validasiIsianPesanan(isian: IsianPesanan): HasilIsianPesanan {
   else if (itemSalah) errors.items = `Jumlah tiap menu harus bilangan bulat 1 sampai ${JUMLAH_MAKS}`;
   else if ([...gabung.values()].some((j) => j > JUMLAH_MAKS)) errors.items = `Jumlah tiap menu maksimal ${JUMLAH_MAKS}`;
 
+  // Mengembalikan hasil validasi dan data pesanan jika semua isian benar.
   if (Object.keys(errors).length > 0 || !metode) return { ok: false, errors };
   return {
     ok: true,

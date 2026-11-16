@@ -1,3 +1,7 @@
+// Halaman untuk menampilkan struk pesanan.
+// Semua informasi harga diambil dari data pesanan saat dibuat,
+// sehingga perubahan harga menu tidak mengubah struk lama.
+
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
@@ -8,12 +12,15 @@ import { prisma } from "@/lib/prisma";
 import Struk from "@/components/Struk";
 
 export default async function StrukPesananPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireRole("KASIR"); // satpam: hanya Kasir
+  // Memastikan hanya Kasir yang dapat membuka halaman ini.
+  await requireRole("KASIR");
 
-  const { id: idMentah } = await params; // di Next.js terbaru, params harus ditunggu dengan await
+  // Mengambil ID pesanan dari alamat halaman.
+  const { id: idMentah } = await params;
   const id = Number(idMentah);
   if (!Number.isInteger(id)) notFound();
 
+  // Mengambil data pesanan beserta daftar menu yang dipesan.
   const p = await prisma.order.findUnique({
     where: { id },
     include: { items: { include: { menu: { select: { namaMenu: true } } }, orderBy: { id: "asc" } } },
@@ -25,13 +32,14 @@ export default async function StrukPesananPage({ params }: { params: Promise<{ i
       <h1 className="mb-1 text-2xl font-bold">Struk Pesanan {p.nomorPesanan}</h1>
       <p className="mb-6 text-sm text-neutral-600">Status: {LABEL_STATUS_PESANAN[p.status]}</p>
 
+      {/* Mengirim data pesanan ke komponen Struk untuk ditampilkan. */}
       <Struk
         data={{
           nomorPesanan: p.nomorPesanan,
           tanggal: formatTanggalJam(p.createdAt),
           meja: p.nomorMeja,
           metode: p.metodePembayaran === "TUNAI" ? "Tunai" : "QRIS",
-          // "hargaSatuan" dan "subtotalItem" adalah foto saat pesanan dibuat, bukan harga menu hari ini.
+          // Menggunakan harga dan subtotal yang tersimpan saat pesanan dibuat.
           items: p.items.map((i) => ({
             nama: i.menu.namaMenu,
             jumlah: i.jumlah,
@@ -45,6 +53,7 @@ export default async function StrukPesananPage({ params }: { params: Promise<{ i
         }}
       />
 
+      {/* Tombol untuk kembali ke daftar pesanan. */}
       <div className="mx-auto mt-6 max-w-sm">
         <Link href="/kasir/pesanan" className="flex h-11 items-center justify-center rounded-lg border border-neutral-800 text-sm font-semibold hover:bg-neutral-100">
           Kembali ke Daftar Pesanan

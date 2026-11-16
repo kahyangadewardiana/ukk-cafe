@@ -1,3 +1,11 @@
+// Mengatur proses utama pesanan dan stok bahan.
+// 1. buatPesanan: memeriksa menu dan stok, menghitung biaya, lalu menyimpan pesanan.
+// 2. ubahStatusPesanan: mengubah status pesanan secara berurutan.
+// 3. batalkanPesanan: membatalkan pesanan dan mengembalikan stok.
+//
+// Fungsi ini digunakan oleh Kasir dan nantinya juga oleh API Pelanggan.
+// Dengan begitu, aturan pesanan dan stok tetap sama.
+
 import { formatSkala, parseSkala, SKALA_STOK, SKALA_UANG } from "@/lib/uang";
 import {
   cariKekurangan,
@@ -9,7 +17,7 @@ import {
 } from "@/lib/pesanan";
 import { prisma } from "@/lib/prisma";
 
-// Satu bahan yang kurang, siap ditampilkan ke Kasir.
+// Data bahan yang stoknya kurang untuk ditampilkan kepada Kasir.
 export type BahanKurang = { nama: string; satuan: string; dibutuhkan: string; tersedia: string };
 
 export type HasilBuat =
@@ -17,25 +25,26 @@ export type HasilBuat =
   | { ok: false; kode: "MENU_TIDAK_BISA" | "SUDAH_ADA_BARU" | "STOK_BERUBAH"; pesan: string }
   | { ok: false; kode: "STOK_KURANG"; pesan: string; kekurangan: BahanKurang[] };
 
-// Tanda khusus: "stok tiba-tiba berubah di tengah jalan" (ada pesanan lain yang menyerobot).
+// Error khusus jika stok berubah saat pesanan sedang dibuat.
 class StokBerubah extends Error {}
 
 type MasukanBuat = {
-  createdById: number; // yang membuat pesanan (Kasir, atau Pelanggan kalau dari APK)
-  customerId: number | null; // Pelanggan pemilik pesanan (null kalau dibuat Kasir)
+  createdById: number; // ID pengguna yang membuat pesanan.
+  customerId: number | null; // ID pelanggan, atau null jika pesanan dibuat Kasir.
   nomorMeja: number;
   metode: Metode;
   items: { menuId: number; jumlah: number }[];
 };
 
-// Ambil menu + resep + stok terbaru, lalu periksa: menu boleh dipesan? stok cukup?
+// Mengambil data menu, resep, dan stok terbaru.
+// Sekaligus memeriksa apakah menu bisa dipesan dan stoknya cukup.
 async function periksa(items: { menuId: number; jumlah: number }[]) {
   const menus = await prisma.menu.findMany({
     where: { id: { in: items.map((i) => i.menuId) } },
     include: { resep: { include: { ingredient: true } } },
   });
 
-  // 1. Semua menu harus ada, aktif, dan punya resep.
+  // Memastikan semua menu tersedia, aktif, dan sudah memiliki resep.
   const petaMenu = new Map(menus.map((m) => [m.id, m]));
   const bermasalah: string[] = [];
   for (const it of items) {
@@ -46,7 +55,7 @@ async function periksa(items: { menuId: number; jumlah: number }[]) {
   }
   if (bermasalah.length > 0) return { masalahMenu: bermasalah } as const;
 
-  // 2. Hitung kebutuhan bahan GABUNGAN seluruh item, bandingkan dengan stok.
+  // Menghitung total kebutuhan bahan dari semua menu yang dipesan.
   const kebutuhan = hitungKebutuhan(
     items.map((it) => ({
       jumlah: it.jumlah,
@@ -57,6 +66,7 @@ async function periksa(items: { menuId: number; jumlah: number }[]) {
     })),
   );
 
+  // Menyimpan informasi nama, satuan, dan stok setiap bahan.
   const infoBahan = new Map<number, { nama: string; satuan: string; stokMili: bigint }>();
   for (const m of menus) {
     for (const r of m.resep) {
@@ -73,7 +83,7 @@ async function periksa(items: { menuId: number; jumlah: number }[]) {
   return { petaMenu, kebutuhan, infoBahan, kurang } as const;
 }
 
-// Ubah daftar kekurangan jadi tulisan untuk Kasir.
+// Mengubah data kekurangan stok menjadi format yang mudah dibaca Kasir.
 function keBahanKurang(
   kurang: ReturnType<typeof cariKekurangan>,
   info: Map<number, { nama: string; satuan: string }>,
@@ -89,7 +99,7 @@ function keBahanKurang(
 const pesanStokKurang = "Pesanan ditolak: stok bahan tidak cukup";
 
 export async function buatPesanan(masukan: MasukanBuat): Promise<HasilBuat> {
-  // A. Aturan Pelanggan: hanya boleh punya SATU pesanan berstatus Baru.
+  // A. Memastikan pelanggan hanya memiliki satu pesanan berstatus Baru.
   if (masukan.customerId !== null) {
     const adaBaru = await prisma.order.count({ where: { customerId: masukan.customerId, status: "BARU" } });
     if (adaBaru > 0) {
@@ -97,7 +107,7 @@ export async function buatPesanan(masukan: MasukanBuat): Promise<HasilBuat> {
     }
   }
 
-  // B. Periksa menu dan stok.
+  // B. Memeriksa apakah menu bisa dipesan dan stok bahan mencukupi.
   const cek = await periksa(masukan.items);
   if ("masalahMenu" in cek) {
     return { ok: false, kode: "MENU_TIDAK_BISA", pesan: "Menu tidak dapat dipesan: " + cek.masalahMenu.join(", ") };
@@ -106,7 +116,8 @@ export async function buatPesanan(masukan: MasukanBuat): Promise<HasilBuat> {
     return { ok: false, kode: "STOK_KURANG", pesan: pesanStokKurang, kekurangan: keBahanKurang(cek.kurang, cek.infoBahan) };
   }
 
-  // C. Hitung uang (dalam sen, bilangan bulat). Harga diambil SAAT INI dan disimpan di pesanan (foto harga).
+  // C. Menghitung harga setiap menu dan total biaya pesanan.
+  // Harga yang digunakan adalah harga menu saat pesanan dibuat.
   let subtotal = 0n;
   const itemSiapSimpan = masukan.items.map((it) => {
     const menu = cek.petaMenu.get(it.menuId)!;
@@ -118,7 +129,8 @@ export async function buatPesanan(masukan: MasukanBuat): Promise<HasilBuat> {
       jumlah: it.jumlah,
       hargaSatuan: formatSkala(hargaSen, SKALA_UANG),
       subtotalItem: formatSkala(subtotalItem, SKALA_UANG),
-      // Catatan bahan yang dipotong per item (dipakai saat batal supaya yang kembali SAMA dengan yang dipotong).
+      // Menyimpan jumlah bahan yang dipakai untuk setiap item pesanan.
+      // Data ini digunakan untuk mengembalikan stok jika pesanan dibatalkan.
       bahan: {
         create: menu.resep.map((r) => ({
           ingredientId: r.ingredientId,
@@ -129,17 +141,18 @@ export async function buatPesanan(masukan: MasukanBuat): Promise<HasilBuat> {
   });
   const biaya = hitungBiaya(subtotal);
 
-  // D. Simpan semuanya dalam SATU PAKET (transaksi): pesanan + item + potong stok.
-  //    Kalau satu langkah gagal, semuanya dibatalkan. Tidak ada pesanan setengah jadi.
+  // D. Menyimpan pesanan dan mengurangi stok dalam satu transaksi.
+  // Jika salah satu proses gagal, semua perubahan dibatalkan.
   try {
     const order = await prisma.$transaction(async (tx) => {
-      // Pelanggan: periksa lagi di dalam paket (menutup celah dua permintaan bersamaan).
+      // Memeriksa ulang pesanan Baru milik pelanggan di dalam transaksi.
       if (masukan.customerId !== null) {
         const adaBaru = await tx.order.count({ where: { customerId: masukan.customerId, status: "BARU" } });
         if (adaBaru > 0) throw new Error("SUDAH_ADA_BARU");
       }
 
-      // Nomor pesanan butuh id, id baru ada setelah disimpan. Jadi pakai nomor sementara dulu.
+      // Menyimpan pesanan terlebih dahulu dengan nomor sementara.
+      // Nomor pesanan sebenarnya dibuat setelah mendapatkan ID dari database.
       const dibuat = await tx.order.create({
         data: {
           nomorPesanan: "TMP-" + crypto.randomUUID().replace(/-/g, "").slice(0, 20),
@@ -156,9 +169,8 @@ export async function buatPesanan(masukan: MasukanBuat): Promise<HasilBuat> {
         select: { id: true },
       });
 
-      // Kurangi stok. "stok >= butuh" ikut diperiksa DI DALAM perintah update itu sendiri.
-      // Jadi kalau di detik yang sama ada pesanan lain yang menghabiskan stok, update ini
-      // tidak mengenai baris apa pun (count = 0) dan kita batalkan semuanya.
+      // Mengurangi stok hanya jika jumlah stok masih mencukupi.
+      // Jika stok berubah karena pesanan lain, proses transaksi akan dibatalkan.
       for (const [ingredientId, butuhMili] of cek.kebutuhan) {
         const butuh = formatSkala(butuhMili, SKALA_STOK);
         const hasil = await tx.ingredient.updateMany({
@@ -168,6 +180,7 @@ export async function buatPesanan(masukan: MasukanBuat): Promise<HasilBuat> {
         if (hasil.count !== 1) throw new StokBerubah();
       }
 
+      // Mengganti nomor sementara dengan nomor pesanan sebenarnya.
       const nomorPesanan = nomorPesananDariId(dibuat.id);
       await tx.order.update({ where: { id: dibuat.id }, data: { nomorPesanan } });
       return { id: dibuat.id, nomorPesanan };
@@ -179,7 +192,7 @@ export async function buatPesanan(masukan: MasukanBuat): Promise<HasilBuat> {
       return { ok: false, kode: "SUDAH_ADA_BARU", pesan: "Masih ada pesanan berstatus Baru. Tunggu sampai diproses." };
     }
     if (e instanceof StokBerubah) {
-      // Stok baru saja berubah. Periksa ulang supaya Kasir tahu bahan mana yang kurang sekarang.
+      // Memeriksa ulang stok terbaru setelah terjadi perubahan.
       const ulang = await periksa(masukan.items);
       if (!("masalahMenu" in ulang) && ulang.kurang.length > 0) {
         return { ok: false, kode: "STOK_KURANG", pesan: pesanStokKurang, kekurangan: keBahanKurang(ulang.kurang, ulang.infoBahan) };
@@ -192,8 +205,8 @@ export async function buatPesanan(masukan: MasukanBuat): Promise<HasilBuat> {
 
 export type HasilUbah = { ok: true } | { ok: false; pesan: string };
 
-// Baru -> Diproses, atau Diproses -> Selesai. Tidak ada jalan lain (tidak boleh loncat).
-// "where: { id, status: dari }" memastikan perubahan hanya terjadi kalau status MASIH seperti yang kita kira.
+// Mengubah status pesanan sesuai urutan: Baru -> Diproses -> Selesai.
+// Perubahan hanya dilakukan jika status pesanan masih sesuai dengan status sebelumnya.
 export async function ubahStatusPesanan(id: number, ke: "DIPROSES" | "SELESAI"): Promise<HasilUbah> {
   const dari = ke === "DIPROSES" ? "BARU" : "DIPROSES";
   const hasil = await prisma.order.updateMany({ where: { id, status: dari }, data: { status: ke } });
@@ -203,22 +216,24 @@ export async function ubahStatusPesanan(id: number, ke: "DIPROSES" | "SELESAI"):
   return { ok: true };
 }
 
-// Batal: hanya saat Baru. Stok kembali sebesar yang dulu dipotong (dibaca dari catatan per item).
+// Membatalkan pesanan yang masih berstatus Baru dan mengembalikan stok bahan.
 export async function batalkanPesanan(id: number): Promise<HasilUbah> {
   return prisma.$transaction(async (tx) => {
-    // Langkah 1: ganti status jadi Dibatalkan, TAPI hanya kalau masih Baru.
-    // Langkah ini juga mencegah stok dikembalikan dua kali kalau tombol ditekan dua kali.
+    // Langkah 1: mengubah status menjadi Dibatalkan jika masih Baru.
+    // Cara ini mencegah stok dikembalikan lebih dari satu kali.
     const hasil = await tx.order.updateMany({ where: { id, status: "BARU" }, data: { status: "DIBATALKAN" } });
     if (hasil.count === 0) {
       return { ok: false, pesan: "Pesanan hanya dapat dibatalkan saat berstatus Baru" } as const;
     }
 
-    // Langkah 2: kembalikan stok. Jumlahkan dulu per bahan, lalu tambahkan.
+    // Langkah 2: mengambil catatan bahan yang digunakan saat pesanan dibuat.
+    // Jumlah bahan dikelompokkan berdasarkan ID bahan.
     const dipakai = await tx.orderItemIngredient.findMany({ where: { orderItem: { orderId: id } } });
     const perBahan = new Map<number, bigint>();
     for (const d of dipakai) {
       perBahan.set(d.ingredientId, (perBahan.get(d.ingredientId) ?? 0n) + takaranKeMili(d.jumlahDipakai));
     }
+    // Mengembalikan stok setiap bahan sesuai jumlah yang sebelumnya digunakan.
     for (const [ingredientId, mili] of perBahan) {
       await tx.ingredient.update({
         where: { id: ingredientId },
