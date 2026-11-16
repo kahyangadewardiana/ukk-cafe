@@ -1,15 +1,15 @@
-// halaman "Tambah Bahan". Alamatnya: /manajer/bahan/baru
-// Isinya hanya formulir kosong. Tombol Simpan ada di BahanForm + actions.ts.
+ // Halaman untuk menampilkan formulir tambah bahan.
 
 import { requireManajer } from "@/lib/guard";
 import BahanForm from "../BahanForm";
 
 export default async function TambahBahanPage() {
-  await requireManajer(); // satpam: hanya Manajer
+  // Pastikan hanya Manajer yang dapat mengakses halaman ini.
+  await requireManajer();
   return (
     <>
       <h1 className="mb-6 text-2xl font-bold">Tambah Bahan</h1>
-      {/* Kolom dibiarkan kosong. Satuan awal "g", batas minimum awal 0 (sesuai soal). */}
+      {/* Tampilkan formulir kosong dengan satuan awal gram dan stok minimum 0. */}
       <BahanForm awal={{ nama: "", satuanDasar: "g", stokMinimum: "0" }} />
     </>
   );

@@ -1,6 +1,4 @@
-// halaman "Kelola Bahan" milik Manajer. Alamatnya: /manajer/bahan
-// Menampilkan semua bahan dalam satu tabel (sesuai wireframe W09).
-// Berkas ini MENGGANTIKAN halaman Kelola Bahan yang lama (ditambah tombol pintasan "Stok Masuk").
+// Halaman Manajer untuk mengelola dan melihat daftar bahan.
 
 import Link from "next/link";
 import { formatAngka, formatRupiah, formatTanggal } from "@/lib/format";
@@ -8,13 +6,15 @@ import { requireManajer } from "@/lib/guard";
 import { prisma } from "@/lib/prisma";
 
 export default async function KelolaBahanPage() {
-  await requireManajer(); // satpam: hanya Manajer
+  // Pastikan hanya Manajer yang dapat mengakses halaman ini.
+  await requireManajer();
 
-  // Ambil semua bahan, diurutkan dari A ke Z.
+  // Ambil semua bahan dan urutkan berdasarkan nama.
   const daftar = await prisma.ingredient.findMany({ orderBy: { namaBahan: "asc" } });
 
   return (
     <>
+      {/* Judul halaman dan tombol tambah bahan. */}
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-bold">Kelola Bahan</h1>
         <Link
@@ -25,6 +25,7 @@ export default async function KelolaBahanPage() {
         </Link>
       </div>
 
+      {/* Tabel daftar bahan. */}
       <table className="w-full border border-neutral-800 text-sm">
         <thead className="bg-neutral-200 text-xs">
           <tr>
@@ -39,6 +40,7 @@ export default async function KelolaBahanPage() {
           </tr>
         </thead>
         <tbody>
+          {/* Tampilkan pesan jika belum ada bahan. */}
           {daftar.length === 0 && (
             <tr>
               <td colSpan={8} className="px-3 py-8 text-center text-neutral-600">
@@ -47,9 +49,9 @@ export default async function KelolaBahanPage() {
             </tr>
           )}
 
+          {/* Tampilkan setiap bahan beserta status stoknya. */}
           {daftar.map((b) => {
-            // Aturan soal: bahan MENIPIS = stok sama dengan ATAU kurang dari batas minimum.
-            // ".lte" artinya "less than or equal" (kurang dari atau sama dengan).
+            // Stok menipis jika jumlahnya sama dengan atau di bawah batas minimum.
             const menipis = b.stok.lte(b.stokMinimum);
 
             return (
@@ -58,7 +60,7 @@ export default async function KelolaBahanPage() {
                 <td className="px-3 py-3 text-center">{b.satuanDasar}</td>
                 <td className="px-3 py-3 text-right">{formatAngka(b.stok)}</td>
                 <td className="px-3 py-3 text-right">{formatAngka(b.stokMinimum)}</td>
-                {/* Harga bahan nanti datang dari Supplier. Sebelum ada tanggal pembaruan, tampil "-". */}
+                {/* Tampilkan harga jika sudah pernah diperbarui. */}
                 <td className="px-3 py-3 text-right">
                   {b.tanggalUpdateHarga ? formatRupiah(b.hargaPerSatuanDasar, 4) : "-"}
                 </td>
@@ -74,21 +76,12 @@ export default async function KelolaBahanPage() {
                   </span>
                 </td>
                 <td className="px-3 py-3">
-                  <div className="flex gap-2">
-                    <Link
-                      href={`/manajer/bahan/${b.id}`}
-                      className="inline-block rounded-lg border border-neutral-800 px-3 py-1 text-xs font-semibold hover:bg-neutral-100"
-                    >
-                      Ubah
-                    </Link>
-                    {/* Pintasan: buka halaman Stok Masuk dengan bahan ini sudah terpilih. */}
-                    <Link
-                      href={`/manajer/stok-masuk?bahan=${b.id}`}
-                      className="inline-block rounded-lg border border-neutral-800 px-3 py-1 text-xs font-semibold hover:bg-neutral-100"
-                    >
-                      Stok Masuk
-                    </Link>
-                  </div>
+                  <Link
+                    href={`/manajer/bahan/${b.id}`}
+                    className="inline-block rounded-lg border border-neutral-800 px-3 py-1 text-xs font-semibold hover:bg-neutral-100"
+                  >
+                    Ubah
+                  </Link>
                 </td>
               </tr>
             );
@@ -96,6 +89,7 @@ export default async function KelolaBahanPage() {
         </tbody>
       </table>
 
+      {/* Keterangan status stok dan cara menambah stok. */}
       <p className="mt-4 text-xs text-neutral-600">
         * Menipis = stok sama dengan atau kurang dari batas minimum. Stok bertambah lewat menu Stok Masuk.
       </p>

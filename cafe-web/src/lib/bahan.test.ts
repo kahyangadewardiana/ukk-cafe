@@ -50,3 +50,4 @@ describe("bacaAngkaDesimal", () => {
     expect(bacaAngkaDesimal("1000000000")).toBeNull();
   });
 });
+// Test

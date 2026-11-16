@@ -1,5 +1,4 @@
-// halaman "Ubah Bahan". Alamatnya: /manajer/bahan/5 (angka 5 = nomor bahan).
-// Tugasnya: ambil data bahan itu dari database, lalu isikan ke formulir.
+// Halaman untuk mengubah data bahan berdasarkan ID.
 
 import { notFound } from "next/navigation";
 import { requireManajer } from "@/lib/guard";
@@ -9,35 +8,37 @@ import BahanForm from "../BahanForm";
 export default async function UbahBahanPage({
   params,
 }: {
-  // "params" = bagian alamat yang berubah-ubah (di sini: nomor bahan).
-  // Di Next.js terbaru, isinya harus ditunggu dulu dengan await.
+  // Menerima ID bahan dari alamat halaman.
   params: Promise<{ id: string }>;
 }) {
-  await requireManajer(); // satpam: hanya Manajer
+  // Pastikan hanya Manajer yang dapat mengakses halaman ini.
+  await requireManajer();
 
+  // Ambil dan validasi ID bahan dari URL.
   const { id: idMentah } = await params;
   const id = Number(idMentah);
-  if (!Number.isInteger(id)) notFound(); // alamat ngawur -> halaman "tidak ditemukan"
+  if (!Number.isInteger(id)) notFound();
 
-  // Ambil bahan beserta hitungan: dipakai di berapa resep, dan berapa catatan stok masuk.
+  // Ambil data bahan beserta jumlah resep dan catatan stok masuk.
   const bahan = await prisma.ingredient.findUnique({
     where: { id },
     include: { _count: { select: { resep: true, stokMasuk: true } } },
   });
-  if (!bahan) notFound(); // nomor tidak ada di database
+  if (!bahan) notFound();
 
-  // Satuan dikunci kalau bahan sudah dipakai (lihat alasannya di actions.ts).
+  // Kunci satuan jika bahan sudah digunakan.
   const sudahDipakai = bahan._count.resep + bahan._count.stokMasuk > 0;
 
   return (
     <>
       <h1 className="mb-6 text-2xl font-bold">Ubah Bahan</h1>
+      {/* Isi formulir dengan data bahan yang dipilih. */}
       <BahanForm
         id={bahan.id}
         awal={{
           nama: bahan.namaBahan,
           satuanDasar: bahan.satuanDasar,
-          stokMinimum: bahan.stokMinimum.toString(), // Decimal -> tulisan
+          stokMinimum: bahan.stokMinimum.toString(),
         }}
         satuanTerkunci={sudahDipakai}
       />
