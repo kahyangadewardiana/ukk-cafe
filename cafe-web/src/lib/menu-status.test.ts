@@ -16,3 +16,4 @@ describe("hitungStatusMenu", () => {
     expect(hitungStatusMenu(true, [{ jumlahBahan: 18, stokBahan: 18 }])).toBe("TERSEDIA");
   });
 });
+

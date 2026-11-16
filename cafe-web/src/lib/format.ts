@@ -20,7 +20,7 @@ export function formatTanggal(tanggal: Date): string {
   });
 }
 
-// Mengambil tanggal hari ini dalam format YYYY-MM-DD berdasarkan waktu Jakarta.
+// ..Mengambil tanggal hari ini dalam format YYYY-MM-DD berdasarkan waktu Jakarta.
 export function hariIniWib(sekarang: Date = new Date()): string {
   return sekarang.toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
 }

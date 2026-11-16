@@ -1,5 +1,4 @@
-// FILE INI: halaman "Kelola Menu" milik Manajer. Alamatnya: /manajer/menu
-// Daftar semua menu + HPP + Margin + status (sesuai wireframe W11).
+// Halaman Manajer untuk mengelola daftar menu beserta HPP, margin, dan statusnya.
 
 import Link from "next/link";
 import { formatRupiah } from "@/lib/format";
@@ -9,7 +8,7 @@ import { hitungStatusMenu, LABEL_STATUS, type StatusMenu } from "@/lib/menu-stat
 import { prisma } from "@/lib/prisma";
 import { ubahStatusMenuAction } from "./actions";
 
-// Gaya label status (hitam-putih): Tersedia = putih, Habis = abu-abu, Nonaktif = hitam, Belum ada resep = putus-putus.
+// Mengatur tampilan label berdasarkan status menu.
 const GAYA_STATUS: Record<StatusMenu, string> = {
   TERSEDIA: "border-black bg-white",
   HABIS: "border-black bg-neutral-300",
@@ -18,9 +17,10 @@ const GAYA_STATUS: Record<StatusMenu, string> = {
 };
 
 export default async function KelolaMenuPage() {
-  await requireManajer(); // satpam: hanya Manajer
+  // Pastikan hanya Manajer yang dapat mengakses halaman ini.
+  await requireManajer();
 
-  // Ambil semua menu beserta resepnya dan bahan di tiap resep (untuk hitung HPP dan status).
+  // Ambil semua menu beserta resep dan bahan yang digunakan.
   const daftar = await prisma.menu.findMany({
     orderBy: { namaMenu: "asc" },
     include: { resep: { include: { ingredient: true } } },
@@ -28,6 +28,7 @@ export default async function KelolaMenuPage() {
 
   return (
     <>
+      {/* Judul halaman dan tombol tambah menu. */}
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-bold">Kelola Menu</h1>
         <Link href="/manajer/menu/baru" className="flex h-10 items-center rounded-lg bg-black px-5 text-sm font-semibold text-white">
@@ -35,6 +36,7 @@ export default async function KelolaMenuPage() {
         </Link>
       </div>
 
+      {/* Tabel daftar menu beserta informasi harga dan status. */}
       <table className="w-full border border-neutral-800 text-sm">
         <thead className="bg-neutral-200 text-xs">
           <tr>
@@ -50,6 +52,7 @@ export default async function KelolaMenuPage() {
           </tr>
         </thead>
         <tbody>
+          {/* Tampilkan pesan jika belum ada menu. */}
           {daftar.length === 0 && (
             <tr>
               <td colSpan={9} className="px-3 py-8 text-center text-neutral-600">
@@ -58,8 +61,8 @@ export default async function KelolaMenuPage() {
             </tr>
           )}
 
+          {/* Hitung HPP, margin, dan status untuk setiap menu. */}
           {daftar.map((m) => {
-            // HPP = jumlah (takaran x harga bahan). Kalau ada bahan belum punya harga -> null (tampil "-").
             const hpp = hitungHpp(
               m.resep.map((r) => ({
                 jumlahBahan: r.jumlahBahan,
@@ -67,9 +70,9 @@ export default async function KelolaMenuPage() {
                 punyaHarga: r.ingredient.tanggalUpdateHarga !== null,
               })),
             );
-            const margin = hitungMargin(m.hargaJual, hpp); // Margin = harga jual - HPP
+            const margin = hitungMargin(m.hargaJual, hpp);
 
-            // Status: Nonaktif / Belum ada resep / Habis / Tersedia.
+            // Tentukan status menu berdasarkan resep dan stok bahan.
             const status = hitungStatusMenu(
               m.isActive,
               m.resep.map((r) => ({ jumlahBahan: Number(r.jumlahBahan), stokBahan: Number(r.ingredient.stok) })),
@@ -77,7 +80,7 @@ export default async function KelolaMenuPage() {
 
             return (
               <tr key={m.id} className="border-t border-neutral-300">
-                {/* Kotak abu-abu = tempat gambar menu (sesuai soal: placeholder gambar). */}
+                {/* Tempat gambar menu. */}
                 <td className="px-3 py-2">
                   <div className="h-10 w-10 bg-neutral-300" />
                 </td>
@@ -100,7 +103,7 @@ export default async function KelolaMenuPage() {
                     <Link href={`/manajer/resep/${m.id}`} className="rounded-lg border border-neutral-800 px-3 py-1 text-xs font-semibold hover:bg-neutral-100">
                       Resep
                     </Link>
-                    {/* Tombol ini sebenarnya formulir kecil yang mengirim "nomor menu" ke server. */}
+                    {/* Formulir untuk mengubah status menu. */}
                     <form action={ubahStatusMenuAction}>
                       <input type="hidden" name="id" value={m.id} />
                       <button type="submit" className="rounded-lg border border-neutral-800 px-3 py-1 text-xs font-semibold hover:bg-neutral-100">
@@ -115,6 +118,7 @@ export default async function KelolaMenuPage() {
         </tbody>
       </table>
 
+      {/* Keterangan status menu, pemesanan, HPP, dan margin. */}
       <p className="mt-4 text-xs text-neutral-600">
         * Menu tanpa resep tidak dapat dipesan. Menu nonaktif tidak dapat dipesan, pesanan yang sudah ada tetap diproses.
         <br />* HPP dan Margin tampil &quot;-&quot; kalau ada bahan di resep yang belum punya harga (harga datang dari Supplier).

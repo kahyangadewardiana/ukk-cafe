@@ -60,7 +60,7 @@ export default async function KelolaBahanPage() {
                 <td className="px-3 py-3 text-center">{b.satuanDasar}</td>
                 <td className="px-3 py-3 text-right">{formatAngka(b.stok)}</td>
                 <td className="px-3 py-3 text-right">{formatAngka(b.stokMinimum)}</td>
-                {/* Tampilkan harga jika sudah pernah diperbarui. */}
+                {/* Tampilkan harga jika sudah diperbarui. */}
                 <td className="px-3 py-3 text-right">
                   {b.tanggalUpdateHarga ? formatRupiah(b.hargaPerSatuanDasar, 4) : "-"}
                 </td>
@@ -76,12 +76,21 @@ export default async function KelolaBahanPage() {
                   </span>
                 </td>
                 <td className="px-3 py-3">
-                  <Link
-                    href={`/manajer/bahan/${b.id}`}
-                    className="inline-block rounded-lg border border-neutral-800 px-3 py-1 text-xs font-semibold hover:bg-neutral-100"
-                  >
-                    Ubah
-                  </Link>
+                  <div className="flex gap-2">
+                    <Link
+                      href={`/manajer/bahan/${b.id}`}
+                      className="inline-block rounded-lg border border-neutral-800 px-3 py-1 text-xs font-semibold hover:bg-neutral-100"
+                    >
+                      Ubah
+                    </Link>
+                    {/* Pintasan untuk mencatat stok masuk bahan ini. */}
+                    <Link
+                      href={`/manajer/stok-masuk?bahan=${b.id}`}
+                      className="inline-block rounded-lg border border-neutral-800 px-3 py-1 text-xs font-semibold hover:bg-neutral-100"
+                    >
+                      Stok Masuk
+                    </Link>
+                  </div>
                 </td>
               </tr>
             );
@@ -89,7 +98,7 @@ export default async function KelolaBahanPage() {
         </tbody>
       </table>
 
-      {/* Keterangan status stok dan cara menambah stok. */}
+      {/* Keterangan status stok. */}
       <p className="mt-4 text-xs text-neutral-600">
         * Menipis = stok sama dengan atau kurang dari batas minimum. Stok bertambah lewat menu Stok Masuk.
       </p>

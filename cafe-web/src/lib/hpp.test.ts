@@ -27,3 +27,4 @@ describe("hitungHpp", () => {
     expect(hitungMargin(new D(100), null)).toBeNull();
   });
 });
+

@@ -1,8 +1,6 @@
 "use server";
 
-// FILE INI: tombol-tombol di halaman Menu milik Manajer.
-//  1. simpanMenuAction      = tombol "Simpan" di formulir Tambah/Ubah Menu (UC-14)
-//  2. ubahStatusMenuAction  = tombol "Aktifkan" / "Nonaktifkan" di daftar menu (UC-14)
+// Berisi aksi untuk menyimpan menu dan mengubah status menu.
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -10,18 +8,20 @@ import { requireManajer } from "@/lib/guard";
 import { validasiMenu, type ErrorMenu, type IsianMenu } from "@/lib/menu";
 import { prisma } from "@/lib/prisma";
 
-// Bentuk jawaban yang dikirim balik ke formulir kalau ada masalah.
+// Bentuk data yang dikembalikan ke formulir.
 type Jawaban = { message?: string; errors?: ErrorMenu; values?: IsianMenu } | undefined;
 
+// Menyimpan data menu baru atau memperbarui menu yang sudah ada.
 export async function simpanMenuAction(_prev: Jawaban, formData: FormData): Promise<Jawaban> {
-  // 1. Satpam: hanya Manajer. (Tombol ini bisa dipanggil tanpa lewat halaman, jadi dijaga di sini juga.)
+  // Pastikan hanya Manajer yang dapat menjalankan aksi ini.
   await requireManajer();
 
-  // 2. Kalau ada "id" berarti UBAH menu lama. Kalau tidak ada berarti TAMBAH menu baru.
+  // Periksa ID untuk menentukan apakah menu ditambah atau diubah.
   const idMentah = String(formData.get("id") ?? "");
   const id = idMentah === "" ? null : Number(idMentah);
   if (id !== null && !Number.isInteger(id)) return { message: "Menu tidak ditemukan" };
 
+  // Ambil data dari formulir.
   const isian: IsianMenu = {
     nama: String(formData.get("nama") ?? ""),
     kategori: String(formData.get("kategori") ?? ""),
@@ -29,7 +29,7 @@ export async function simpanMenuAction(_prev: Jawaban, formData: FormData): Prom
     hargaJual: String(formData.get("hargaJual") ?? ""),
   };
 
-  // 3. Periksa aturan (nama wajib, harga angka >= 0, dst).
+  // Validasi data sebelum disimpan.
   const hasil = validasiMenu(isian);
   if (!hasil.ok) return { errors: hasil.errors, values: isian };
 
@@ -40,11 +40,10 @@ export async function simpanMenuAction(_prev: Jawaban, formData: FormData): Prom
     hargaJual: hasil.hargaJual,
   };
 
-  // 4. Simpan.
-  //    Harga baru TIDAK mengubah pesanan lama, karena tiap pesanan sudah menyimpan "foto harga" saat dibuat.
+  // Simpan menu baru atau perbarui menu yang sudah ada.
   let idMenu: number;
   if (id === null) {
-    // Menu baru langsung Aktif (isActive bawaan = true), tapi BELUM bisa dipesan sampai punya resep.
+    // Menu baru langsung aktif, tetapi belum bisa dipesan tanpa resep.
     const baru = await prisma.menu.create({ data, select: { id: true } });
     idMenu = baru.id;
   } else {
@@ -54,24 +53,25 @@ export async function simpanMenuAction(_prev: Jawaban, formData: FormData): Prom
     idMenu = id;
   }
 
-  // 5. Selesai. Muat ulang daftar, lalu pindah halaman (redirect harus di luar try/catch).
+  // Perbarui daftar menu dan arahkan ke halaman berikutnya.
   revalidatePath("/manajer/menu");
-  // Menu baru -> langsung ke halaman Resep supaya bisa diisi bahannya. Menu lama -> kembali ke daftar.
   redirect(id === null ? `/manajer/resep/${idMenu}` : "/manajer/menu");
 }
 
-// Tombol Aktifkan / Nonaktifkan. Kalau sekarang Aktif -> jadi Nonaktif, dan sebaliknya.
-// Aturan soal: menu nonaktif tidak bisa dipesan, tapi pesanan yang SUDAH ada tetap diproses.
-// Jadi di sini kita cukup membalik satu tanda, pesanan lama tidak kita sentuh.
+// Mengubah status menu antara aktif dan nonaktif.
 export async function ubahStatusMenuAction(formData: FormData): Promise<void> {
+  // Pastikan hanya Manajer yang dapat menjalankan aksi ini.
   await requireManajer();
 
+  // Ambil dan periksa ID menu.
   const id = Number(formData.get("id"));
   if (!Number.isInteger(id)) return;
 
+  // Pastikan menu tersedia sebelum mengubah statusnya.
   const menu = await prisma.menu.findUnique({ where: { id }, select: { isActive: true } });
   if (!menu) return;
 
+  // Balik status menu dan perbarui daftar.
   await prisma.menu.update({ where: { id }, data: { isActive: !menu.isActive } });
   revalidatePath("/manajer/menu");
 }
