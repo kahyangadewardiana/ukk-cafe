@@ -10,12 +10,13 @@ const MENU_KASIR = [
   { href: "/kasir/ganti-password", label: "Ganti Password" },
 ];
 
-// Daftar menu Manajer. Menu Laporan ditambah nanti saat halamannya sudah dibuat.
+// Daftar menu Manajer (urutan sama dengan wireframe).
 const MENU_MANAJER = [
   { href: "/manajer/bahan", label: "Bahan" },
   { href: "/manajer/menu", label: "Menu" },
   { href: "/manajer/resep", label: "Resep" },
   { href: "/manajer/stok-masuk", label: "Stok Masuk" },
+  { href: "/manajer/laporan", label: "Laporan" },
   { href: "/manajer/ganti-password", label: "Ganti Password" },
 ];
 
