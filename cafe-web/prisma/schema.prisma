@@ -203,3 +203,12 @@ model StockAdjustment {
 
   @@map("stock_adjustments")
 }
+// Master kategori menu (diisi seeder dari master_kategori_menu.csv, tidak ada menu kelola).
+model MenuCategory {
+  id        Int      @id @default(autoincrement())
+  kode      String   @unique @db.VarChar(20)
+  nama      String   @unique @db.VarChar(50)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("menu_categories")
+}

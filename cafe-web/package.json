@@ -8,7 +8,10 @@
     "start": "next start",
     "lint": "eslint",
     "db:seed": "tsx prisma/seed.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:master": "tsx prisma/master.ts",
+    "db:impor": "tsx prisma/impor.ts",
+    "db:demo": "tsx prisma/demo.ts"
   },
   "dependencies": {
     "@prisma/adapter-mariadb": "^7.10.1",
