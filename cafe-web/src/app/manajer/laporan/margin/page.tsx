@@ -1,24 +1,30 @@
 import { formatRupiah } from "@/lib/format";
 import { formatTanggalJam } from "@/lib/format-jam";
+import BannerSupplier from "@/components/BannerSupplier";
 import { requireManajer } from "@/lib/guard";
+import { pastikanHargaTerbaru } from "@/lib/supplier-service";
 import { hitungHpp, hitungMargin } from "@/lib/hpp";
 import { prisma } from "@/lib/prisma";
 
 export default async function LaporanMarginPage() {
   await requireManajer(); // Memastikan hanya Manajer yang bisa membuka halaman.
 
+  // Mengambil harga bahan terbaru dari Supplier. Jika gagal, harga lama tetap digunakan.
+  const sinkron = await pastikanHargaTerbaru();
+
   const [menus, terbaru] = await Promise.all([
     prisma.menu.findMany({
       orderBy: { namaMenu: "asc" },
       include: { resep: { include: { ingredient: true } } },
     }),
-    // Mengambil tanggal terakhir harga bahan diperbarui.
+    // Mengambil tanggal pembaruan harga bahan yang paling baru.
     prisma.ingredient.aggregate({ _max: { tanggalUpdateHarga: true } }),
   ]);
   const tanggalHarga = terbaru._max.tanggalUpdateHarga;
 
   return (
     <>
+      <BannerSupplier hasil={sinkron} />
       {/* Menampilkan kapan harga bahan terakhir diperbarui. */}
       <p className="mb-4 border border-neutral-300 bg-neutral-100 px-3 py-2 text-xs">
         {tanggalHarga
