@@ -1,0 +1,14 @@
+=== LAPORAN IMPOR DATA AWAL ===
+Waktu: 2026-11-17T11:48:10.901Z
+Folder: /home/ade-wardiana/cafe/cafe-web/data/Data_Awal
+
+BAHAN  : 20 dibuat, 0 sudah ada (dilewati), 0 baris ditolak
+MENU   : 14 dibuat, 0 sudah ada (dilewati), 0 baris ditolak
+RESEP  : 63 baris dibuat, 0 dilewati (menunya sudah ada sebelumnya), 2 baris ditolak
+  Nama bahan salah ketik yang DICOCOKKAN:
+    baris 18: "Biji kopi arabica" -> "Biji kopi arabika"
+  Baris resep yang DILEWATI:
+    baris 65: "Susu oat": bahan tidak terdaftar di bahan.csv  [MNU-003,Susu oat,50,ml]
+    baris 66: "Sirup vanila": bahan tidak terdaftar di bahan.csv  [MNU-007,Sirup vanila,10,ml]
+
+Catatan: satuan kg dan liter sudah diubah ke g dan ml. Batas minimum semua bahan = 0.
