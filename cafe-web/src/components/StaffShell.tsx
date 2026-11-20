@@ -34,7 +34,7 @@ export default function StaffShell({
 
   return (
     <div className="flex min-h-screen bg-white text-black">
-      <aside className="flex w-60 flex-col justify-between border-r border-neutral-800 p-4">
+      <aside className="flex w-60 flex-col justify-between border-r border-neutral-800 p-4 print:hidden">
         <div>
           <p className="text-lg font-bold">Kedai Kopi Senja</p>
           <p className="mt-1 text-sm text-neutral-600">
@@ -44,7 +44,7 @@ export default function StaffShell({
         </div>
         <LogoutButton />
       </aside>
-      <main className="flex-1 p-8">{children}</main>
+      <main className="flex-1 p-8 print:p-0">{children}</main>
     </div>
   );
 }
