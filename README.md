@@ -34,7 +34,7 @@ Langkah ini ditulis untuk **Windows dan Linux** (perintah sama). Perlu Node.js 2
 
 ```bash
 # 1. Ambil kode dan pasang pustaka
-git clone <alamat-repositori> cafe
+git clone <https://github.com/kahyangadewardiana/ukk-cafe.git> cafe
 cd cafe/cafe-web
 npm install
 
