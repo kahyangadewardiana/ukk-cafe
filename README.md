@@ -169,7 +169,6 @@ Klaim "Ya" berarti saya sudah mencoba sendiri butir itu. **ISI:** ubah menjadi "
 
 ## 9. Belum selesai / keterbatasan
 
-- **ISI (jujur):** status APK. Tuliskan apakah berkas APK sudah ada di `/apk` dan apakah semua alur di HP sudah dicoba (daftar, masuk, pesan, status, struk, ganti password).
 - Tidak ada gambar dan deskripsi menu di APK (soal tidak memintanya); gambar menu di web berupa kotak abu-abu.
 - Status pesanan di APK diperbarui dengan memuat ulang tiap 10 detik, bukan notifikasi push.
 - Token login APK tidak disimpan di HP: aplikasi ditutup berarti masuk lagi.
